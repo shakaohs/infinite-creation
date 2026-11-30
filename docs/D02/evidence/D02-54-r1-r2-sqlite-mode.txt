@@ -1,0 +1,21 @@
+# D02-54-R1-R2 · 导入模式状态机行为测试（可控 Promise，真实状态转移）· 取证
+# 命令：IC_DATA_DIR=<tmp> node --test --test-force-exit tests/d02-54-r2-import-mode.test.mjs
+
+ok 1 - R2-01 旧请求先发出、新请求先返回 ⇒ 最终状态属于新目标
+ok 2 - R2-02 新请求先返回、旧请求后返回 ⇒ 逐字段核对旧结果未覆盖
+ok 3 - R2-03 切换项目：旧项目响应不得覆盖新项目模式
+ok 4 - R2-04 切换章节（同项目）：旧章节响应不得覆盖新章节模式
+ok 5 - R2-05 关闭弹窗（invalidate）后旧请求返回 ⇒ 状态保持未知且不被改写
+ok 6 - R2-06 响应非法 ⇒ fail-closed（structured 缺失 / 非 boolean / defaults 缺字段）
+ok 7 - R2-06b parseImportMode 对合法响应返回校验后的值（结构化 / legacy）
+ok 8 - R2-07 projectId / chapterId 不匹配 ⇒ fail-closed（不把别的目标当自己）
+ok 9 - R2-08 读失败后不得放行：canOperate=false，且界面层据此不发任何请求
+ok 10 - R2-09 正常读取时原有默认值保持不变（legacy true/true、结构化 false/false）
+ok 11 - R2-10 请求开始前立刻进入 unknown 并禁止操作（同步可见，不依赖 await）
+ok 12 - R2-11 迟到请求的失败也不得覆盖当前状态
+ok 13 - R2-12 没有目标时 load ⇒ 直接 error，不发请求
+ok 14 - R2-13 并发多次切换：只有最后一次的状态生效（连续 A1 → A2 → B1）
+# tests 14
+# pass 14
+# fail 0
+# skipped 0

@@ -1,0 +1,20 @@
+# D02-54-R1-R2 · 浏览器实际交互验证（真实 dev server + 真实点击）· 取证
+# 生成时间：2026-11-30 (CST)
+# 环境：Windows / Node v22.22.2 / Next 15.5.26（dev server, -p 3212）/ Playwright 1.65.1 / chromium-1255（headless）
+# 库：SQLite，IC_DATA_DIR=C://Users//Administrator//AppData//Local//Temp//ic-r2-ui（隔离临时库，非 data/ic.db）
+# 数据：scripts/verify/seed-d54-r1-r2-ui.mjs 建 2 个项目（结构化含 2 章 / legacy 1 章）
+# 命令：IC_UI_BASE=http://127.0.0.1:3212 IC_UI_IDS=%TEMP%\ic-r2-ids.json \
+#       IC_PLAYWRIGHT=file:///%TEMP%/pw/node_modules/playwright/index.mjs \
+#       node scripts/verify/ui-d54-r1-r2.mjs
+# 说明：三步缺一不可（seed → dev server → playwright）。仓库不内置浏览器依赖，脚本缺依赖时 exit 3。
+
+PASS  UI-01  结构化导入框：显示「结构化追加导入」，无整章替换/合并开关  tag=true replace=0 merge=0
+PASS  UI-02  结构化项目无需手动关开关即可预览（"创作镜"口径）
+PASS  UI-03  结构化请求体：预览与导入均为 replace=false / mergeSegments=false  imp={"r":false,"m":false} prev={"r":false,"m":false}
+PASS  UI-04  legacy 项目：无结构化标识，默认 replace=true / mergeSegments=true  tag=0 replaceEnabled=true merge={"present":true,"disabled":false,"checked":true} body={"r":true,"m":true}
+PASS  UI-05  切换章节竞态：迟到且语义相反的旧响应不覆盖新模式  cur=第2章 -> 第1章 tagNow=true tagAfter=true legacyLeak=false held=1
+PASS  UI-06  两个项目间切换：结构化→legacy 无残留，模式随当前项目  S=true L_noTag=true L_replaceEnabled=true
+PASS  UI-07  模式接口失败：提示 + 重试可见，预览/确认均禁用  hint=true retry=true previewDisabled=true confirmDisabled=true
+PASS  UI-08  点「重试」后模式恢复，不再卡死
+
+UI-RESULT 8/8 PASS

@@ -3,10 +3,11 @@
 // 流程固定两段：先 dryRun 预览（条数 / 总时长 / 资产新建 / 校验问题），确认后才真写库。
 // 为什么必须有预览：导入是「整章替换」，直接吃掉本章已渲染的分镜不可撤销；
 // 而分镜表千奇百怪（表头在第二行、列名不同、单元格带换行），不预览就等于赌。
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Textarea, Switch, Chip, Spinner, Select, SelectItem } from '@heroui/react';
 import { api } from '../api-client.js';
 import { useToast } from '../toast';
+import { createImportModeStore, MODE_READY } from './storyboard-import-mode.js';
 
 const ACCEPT = '.xlsx,.csv,.tsv,.txt,.md,.json';
 
@@ -25,17 +26,27 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
   // 一份 xlsx 里常分多张表（EP1 一张、EP2 一张）：必须能选，否则只会取到行数最多的那张
   const [sheet, setSheet] = useState('');
   const [busy, setBusy] = useState('');
-  // 项目是「结构化（Stage 3）」还是 legacy，决定整块导入参数（D54-R1-02）：
-  //   structured=true  → 只追加、不合并（核心只接受这两个值，否则 400）
-  //   structured=false → 历史行为：整章替换 + 合并成生成段
-  // null = 还没识别出来（或正在切项目）：这期间**不允许预览/提交**，避免拿上一个项目的开关值去打接口。
-  const [structured, setStructured] = useState(null);
-  const [modeError, setModeError] = useState(false);
-  const [replace, setReplace] = useState(true);
+  // 导入模式（结构化 / legacy）与 replace / mergeSegments 的默认值**全部**由状态机持有：
+  // 竞态（过期响应回写）、响应校验、切目标失效都在 storyboard-import-mode.js 里，可单独测。
+  // 这里只订阅它的快照，不自己存一份 —— 两处各存一份正是上一版漏掉竞态的根因。
+  const modeStore = useMemo(() => createImportModeStore({
+    fetchMode: ({ projectId: pid, chapterId: cid }) => api.get(
+      '/api/projects/' + pid + '/chapters/' + encodeURIComponent(cid) + '/storyboard/import',
+    ),
+  }), [projectId]);
+  const mode = useSyncExternalStore(modeStore.subscribe, modeStore.getState, modeStore.getState);
+  const modeReady = mode.status === MODE_READY;
+  // 只有 ready 且确实是结构化时才算结构化；unknown / error 一律不当作 legacy（也不能操作）
+  const structured = modeReady && mode.structured === true;
   const [createMissing, setCreateMissing] = useState(true);
-  // 默认合并：分镜表是「碎镜」（2–8 秒一镜），直接投喂会让段数翻几倍、段缝风险成倍上升。
-  // 合并=按「同场景 + 段长上限」把相邻镜并成一个生成段，镜长与台词一个字都不改。
-  const [mergeSegments, setMergeSegments] = useState(true);
+  // 开关的"用户覆盖层"：默认值来自服务端（mode.replace / mode.mergeSegments），
+  // 用户手动拨动只写覆盖层 —— 换目标或新模式到达时清空，旧项目的选择不可能被沿用。
+  const [replaceOverride, setReplaceOverride] = useState(null);
+  const [mergeOverride, setMergeOverride] = useState(null);
+  const replace = replaceOverride === null ? mode.replace : replaceOverride;
+  const mergeSegments = mergeOverride === null ? mode.mergeSegments : mergeOverride;
+  useEffect(() => { setReplaceOverride(null); setMergeOverride(null); },
+    [mode.target?.projectId, mode.target?.chapterId, modeReady]);
   // 导入到哪一章：EP1/EP2 这种必须分开导，否则两集会在同一章里混成一条时间线。
   // 上游传进来的 chapter 是当前查看的章，可能为空（全章视图），所以这里自己拉列表兜底。
   const [chapters, setChapters] = useState([]);
@@ -60,32 +71,22 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
   }, [open, projectId]);
 
   // ② 导入模式：问服务端要（同一个导入路由的 GET），界面不自己判断项目类型。
-  //    为什么不在前端读项目字段：项目是结构化还是 legacy 只有一个来源，界面再存一份就是
-  //    第二套状态源；而且 app/ 里出现那个字段字面量会破坏「默认值只由服务层给」的既有约束。
-  //    structured=null 表示"还没问到"：这期间禁止预览与提交，避免带上一个项目的开关值。
+  //    竞态处理：每次 effect 重跑都先从 store 拿一个新 epoch，cleanup 再 +1 让在途请求作废。
+  //    迟到的响应在 store 里被直接丢弃（一个字段都不改），所以这里不需要任何延迟/等待技巧。
   useEffect(() => {
-    if (!open) return;
-    setStructured(null);
+    if (!open) { modeStore.invalidate(); return undefined; }
+    // 切目标先清预览（旧章节的预览条不得残留在新章节上）
     setPreview(null);
-    setModeError(false);
-    if (!target) return;
-    api.get('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import')
-      .then((m) => {
-        setStructured(!!m?.structured);
-        // 默认值也由服务端给：结构化 = 追加 + 不合并；legacy = 整章替换 + 合并（历史行为）。
-        setReplace(!!(m?.defaults && m.defaults.replace));
-        setMergeSegments(!!(m?.defaults && m.defaults.mergeSegments));
-      })
-      .catch(() => {
-        // 取不到就保持"未知"（预览/提交禁用）+ 明确提示，不猜、也不悄悄按 legacy 跑。
-        setModeError(true);
-      });
-  }, [open, projectId, target]);
+    if (!target) { modeStore.invalidate(); return undefined; }
+    modeStore.load({ projectId, chapterId: target });
+    // cleanup：关弹窗 / 切项目 / 切章节 / 卸载 —— 在途请求全部失效
+    return () => { modeStore.invalidate(); };
+  }, [open, projectId, target, modeStore]);
 
   // 预览与正式导入必须用**同一份**参数：以前两处各写一遍，改一处漏一处就会出现
   // 「预览通过、导入被拒」。结构化分支在这里硬锁 replace=false / mergeSegments=false，
   // 即便某个 state 被别的路径改脏，也不会把 replace=true 发出去。
-  const importParams = () => (structured === true
+  const importParams = () => (structured
     ? { replace: false, createMissing, mergeSegments: false }
     : { replace, createMissing, mergeSegments });
 
@@ -137,7 +138,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
     const body = payload || (pasted.trim() ? { table: pasted } : null);
     if (!body) { toast.error('先选择文件或粘贴表格'); return; }
     if (!target) { toast.error('先选择要导入的章节'); return; }
-    if (structured === null) { toast.error('正在识别项目类型，请稍候再试'); return; }
+    if (!modeReady) { toast.error('导入模式还没就绪（读取失败或正在切换），请重试'); return; }
     setBusy('解析中…');
     try {
       const r = await api.post('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import',
@@ -153,7 +154,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
   async function doImport() {
     const body = payload || (pasted.trim() ? { table: pasted } : null);
     if (!body) return;
-    if (structured === null) { toast.error('正在识别项目类型，请稍候再试'); return; }
+    if (!modeReady) { toast.error('导入模式还没就绪（读取失败或正在切换），请重试'); return; }
     setBusy('写入中…');
     try {
       const r = await api.post('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import',
@@ -199,7 +200,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
             </Button>
             {fileName && <Chip size="sm" variant="flat">{fileName}</Chip>}
             <Button size="sm" color="primary" variant="flat" onPress={() => doPreview()} isLoading={busy === '解析中…'}
-              isDisabled={!!busy || structured === null || (!payload && !pasted.trim())}>
+              isDisabled={!!busy || !modeReady || (!payload && !pasted.trim())}>
               解析预览
             </Button>
             {preview && <Button size="sm" variant="light" onPress={reset} isDisabled={!!busy}>清除</Button>}
@@ -216,27 +217,33 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
           />
 
           <div className="row" style={{ gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-            {structured === true && <Chip size="sm" color="secondary" variant="flat">结构化追加导入</Chip>}
-            {structured !== true && (
-              <Switch size="sm" isSelected={replace} onValueChange={setReplace} isDisabled={structured === null}>
+            {structured && <Chip size="sm" color="secondary" variant="flat">结构化追加导入</Chip>}
+            {!structured && (
+              <Switch size="sm" isSelected={replace} onValueChange={(v) => { setReplaceOverride(v); setPreview(null); }} isDisabled={!modeReady}>
                 整章替换（关闭=追加到末尾）
               </Switch>
             )}
-            <Switch size="sm" isSelected={createMissing} onValueChange={setCreateMissing} isDisabled={structured === null}>
+            <Switch size="sm" isSelected={createMissing} onValueChange={setCreateMissing} isDisabled={!modeReady}>
               缺的资产自动创建
             </Switch>
-            {structured !== true && (
-              <Switch size="sm" isSelected={mergeSegments} onValueChange={(v) => { setMergeSegments(v); setPreview(null); }} isDisabled={structured === null}>
+            {!structured && (
+              <Switch size="sm" isSelected={mergeSegments} onValueChange={(v) => { setMergeOverride(v); setPreview(null); }} isDisabled={!modeReady}>
                 合并成生成段
               </Switch>
             )}
           </div>
-          {modeError && (
-            <div style={{ fontSize: 12, color: '#f31260' }}>
-              读取导入模式失败，暂时不能预览或导入；请切换章节重试（不会按旧模式硬发请求）。
+          {mode.status === 'error' && (
+            <div className="row" style={{ gap: 8, alignItems: 'center', fontSize: 12, color: '#f31260' }}>
+              <span>
+                读取导入模式失败（{mode.error}），暂时不能预览或导入。
+                不会按旧模式硬发请求 —— 可点右侧重试，或重新打开导入框恢复。
+              </span>
+              <Button size="sm" variant="flat" onPress={() => { modeStore.retry(); }} isDisabled={!!busy}>
+                重试
+              </Button>
             </div>
           )}
-          {structured === true && (
+          {structured && (
             <div className="muted" style={{ fontSize: 12 }}>
               结构化项目：<b>一行 = 一个创作镜</b>（写入故事镜表并按 role 绑定真实资产），
               生成段由投影器统一生成 —— 所以本模式只<b>追加</b>（不删既有镜）、也<b>不在导入期合并</b>。
@@ -251,7 +258,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
             <div style={{ border: '1px solid var(--line, #2a2f3a)', borderRadius: 8, padding: 12 }}>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                 <Chip size="sm" color="primary" variant="flat">
-                  解析到 {preview.total} 条{structured === true ? '创作镜' : (mergeSegments ? '生成段' : '分镜')}
+                  解析到 {preview.total} 条{structured ? '创作镜' : (mergeSegments ? '生成段' : '分镜')}
                 </Chip>
                 <Chip size="sm" variant="flat">总时长 {fmtDur(preview.shots)}</Chip>
                 <Chip size="sm" variant="flat">格式 {preview.format}</Chip>
@@ -302,7 +309,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
         </ModalBody>
         <ModalFooter>
           <Button variant="light" onPress={close} isDisabled={!!busy}>取消</Button>
-          <Button color="primary" onPress={doImport} isDisabled={!preview || !!busy || structured === null}>
+          <Button color="primary" onPress={doImport} isDisabled={!preview || !!busy || !modeReady}>
             确认导入 {preview ? preview.total + ' 条' : ''}
           </Button>
         </ModalFooter>

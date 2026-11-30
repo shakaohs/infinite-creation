@@ -248,38 +248,41 @@ test('R1-13 任务结束后追加恢复正常', () => {
 
 // ── C. 界面参数（源码静态核查）──────────────────────────────────────────────
 
-test('R1-14 界面：导入模式问服务端要，界面不留项目类型状态', () => {
+test('R1-14 界面：导入模式由状态机持有，界面不自己判断项目类型', () => {
   const src = fs.readFileSync(path.join(ROOT, 'app', 'pages', 'StoryboardImport.jsx'), 'utf8');
 
-  // ① 模式来源：同一导入路由的 GET（服务端经 isStructuredSpec 读 DB 唯一来源）
-  assert.match(src, /chapters\/' \+ encodeURIComponent\(target\) \+ '\/storyboard\/import'\)/, '必须向导入路由要模式');
+  // ① 模式来源：抽出的状态机（内部向导入路由 GET 取），界面只订阅快照
+  assert.match(src, /createImportModeStore\(/, '必须用统一的状态机取模式');
+  assert.match(src, /useSyncExternalStore\(modeStore\.subscribe/, '界面只订阅 store 快照，不另存一份');
   assert.ok(!/structured_spec/.test(src), 'app/ 内不得出现 structured_spec 字面量（默认值只由服务层给）');
+  assert.ok(!/m\?\.defaults/.test(src), '响应校验不得散落在界面里（已收进 storyboard-import-mode.js）');
 
-  // ② 默认值来自服务端返回的 defaults（不是前端写死）
-  assert.match(src, /m\?\.defaults && m\.defaults\.replace/, 'replace 默认值取自服务端');
-  assert.match(src, /m\?\.defaults && m\.defaults\.mergeSegments/, 'mergeSegments 默认值取自服务端');
-
-  // ③ 预览与导入共用同一份参数，且结构化分支写死 false
-  assert.match(src, /const importParams = \(\) => \(structured === true/, '必须有统一参数出口');
+  // ② 预览与导入共用同一份参数，且结构化分支写死 false
+  assert.match(src, /const importParams = \(\) => \(structured/, '必须有统一参数出口');
   assert.match(src, /replace: false, createMissing, mergeSegments: false/, '结构化必须硬锁 false');
+  assert.match(src, /: \{ replace, createMissing, mergeSegments \}/, 'legacy 用界面当前值（含用户覆盖）');
   const uses = (src.match(/\.\.\.importParams\(\)/g) || []).length;
   assert.equal(uses, 2, '预览与正式导入各用一次（不得各写一遍裸参数）');
-  assert.ok(!/dryRun: true, replace, createMissing, mergeSegments/.test(src), '不得残留旧的裸参数拼装');
 
-  // ④ 切项目/切章节不残留：先置未知，再按新目标取
-  assert.match(src, /setStructured\(null\)/, '打开/切换时必须先把模式置为未知');
-  assert.match(src, /\}, \[open, projectId, target\]\)/, '模式 effect 必须随项目与章节变化重跑');
-  assert.match(src, /structured === null/, '未识别时必须有加载态守卫');
+  // ③ 切目标失效：cleanup 让在途请求作废
+  assert.match(src, /return \(\) => \{ modeStore\.invalidate\(\); \};/, 'effect cleanup 必须让在途请求失效');
+  assert.match(src, /\[open, projectId, target, modeStore\]/, 'effect 必须随项目与章节变化重跑');
+  assert.match(src, /modeStore\.invalidate\(\)/, '关弹窗/无目标时必须显式失效');
+
+  // ④ 未就绪（unknown / error）不得操作
+  assert.match(src, /const modeReady = mode\.status === MODE_READY/, '必须有 ready 判定');
+  assert.ok(!/structured === null/.test(src), '不得再用"null 即未知"的旧判定');
 });
 
 test('R1-15 界面：结构化模式隐藏整章替换与合并开关，并给出模式说明', () => {
   const src = fs.readFileSync(path.join(ROOT, 'app', 'pages', 'StoryboardImport.jsx'), 'utf8');
-  const guards = (src.match(/structured !== true && \(/g) || []).length;
-  assert.ok(guards >= 2, '两个开关都必须被 structured !== true 包住，实际=' + guards);
+  const guards = (src.match(/\{!structured && \(/g) || []).length;
+  assert.ok(guards >= 2, '两个开关都必须被 !structured 包住，实际=' + guards);
   assert.match(src, /结构化追加导入/, '必须有明确模式标识');
   assert.match(src, /一行 = 一个创作镜/, '必须说清"一行一镜、段由投影决定"');
   assert.match(src, /不在导入期合并/, '必须说清结构化不合并');
-  assert.match(src, /读取导入模式失败/, '取不到模式要给出可操作提示，而不是静默失败');
+  assert.match(src, /读取导入模式失败/, '取不到模式要给出可操作提示');
+  assert.match(src, /modeStore\.retry\(\)/, '失败要能就地重试（不能永久卡死）');
 });
 
 // ── D. 模式查询接口（真实路由 handler）──────────────────────────────────────

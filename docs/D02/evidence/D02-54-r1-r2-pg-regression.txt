@@ -1,0 +1,21 @@
+# D02-54-R1-R2 · PostgreSQL 回归（R1 专项 / D54 专项 / 端到端 / 投影 / 锁）· 取证
+# 服务端 PostgreSQL 16.9｜库 infinite_creation_test（脚本前置库名自检）｜端口 55433｜pg_ctl -m fast stop 收尾
+# 本轮只改界面状态机，PG 侧全部为回归（应与本轮前完全一致）
+
+PASS  PGR1-01  非单调镜号（5、4）⇒ 1,2,5,6 且段序 = 表格行序  shot_no=1/2/5/6 segs=垫一/垫二/甲/乙 renum=[{"row":2,"from":4,"to":6}]
+PASS  PGR1-02  同项目并发追加（两进程）⇒ 镜号 1..4 无重复无错序  A=0 B=0 shot_no=1/2/3/4 segIdx=1/2/3/4
+PASS  PGR1-03  活任务期间结构化追加 ⇒ 409 且零写入（无镜/无段/无审计）  status=409 code=CHAPTER_HAS_ACTIVE_JOB rows=0 logs 5->5
+PASS  PGR1-04  活任务期间 dry-run ⇒ 200 且零写入  status=200 dryRun=true rows=0
+PASS  PGR1-05  模式查询（GET）：结构化=追加+不合并，legacy=替换+合并  on={"replace":false,"mergeSegments":false} off={"replace":true,"mergeSegments":true}
+D54-R1-PG-RESULT 5/5 PASS
+R1_EXIT=0
+D54-PG-RESULT 9/9 PASS
+D54_EXIT=0
+E2E_EXIT=0
+PROJ_EXIT=0
+LOCK_EXIT=0
+SUMMARIES: R1=0 D54=0 E2E=0 PROJ=0 LOCK=0
+
+## 投影 / 锁 的汇总字段（截自 PROJ-PG-RESULT / P2-RESULT）
+投影: "total":13,"pass":13,"fail":0,"ok":true
+项目锁: "total":19,"pass":19,"fail":0,"ok":true

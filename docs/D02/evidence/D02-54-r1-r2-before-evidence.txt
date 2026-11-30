@@ -1,0 +1,32 @@
+# D02-54-R1-R2 · 竞态问题的「修复前」证据（基线 9df147c）
+# 生成时间：2026-11-30 (CST)
+
+## 1) 旧 effect 源码（基线 9df147c 第 63-84 行）
+#    看点：拿到响应就 setState，没有 epoch / cleanup 有效性判定 —— 谁后回来谁覆盖；
+#          并且用 !!m?.structured，缺字段/类型错会被当成 legacy。
+  //    为什么不在前端读项目字段：项目是结构化还是 legacy 只有一个来源，界面再存一份就是
+  //    第二套状态源；而且 app/ 里出现那个字段字面量会破坏「默认值只由服务层给」的既有约束。
+  //    structured=null 表示"还没问到"：这期间禁止预览与提交，避免带上一个项目的开关值。
+  useEffect(() => {
+    if (!open) return;
+    setStructured(null);
+    setPreview(null);
+    setModeError(false);
+    if (!target) return;
+    api.get('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import')
+      .then((m) => {
+        setStructured(!!m?.structured);
+        // 默认值也由服务端给：结构化 = 追加 + 不合并；legacy = 整章替换 + 合并（历史行为）。
+        setReplace(!!(m?.defaults && m.defaults.replace));
+        setMergeSegments(!!(m?.defaults && m.defaults.mergeSegments));
+      })
+      .catch(() => {
+        // 取不到就保持"未知"（预览/提交禁用）+ 明确提示，不猜、也不悄悄按 legacy 跑。
+        setModeError(true);
+      });
+  }, [open, projectId, target]);
+
+
+## 2) 同样的两次请求回放：旧逻辑 vs 新状态机（纯函数复算，无网络）
+旧逻辑 => {"structured":false,"replace":true,"mergeSegments":true}   <-- 应为 structured:true，却被迟到的旧响应覆盖
+新实现 => {"status":"ready","structured":true,"replace":false,"mergeSegments":false}   <-- 迟到的旧响应被丢弃
