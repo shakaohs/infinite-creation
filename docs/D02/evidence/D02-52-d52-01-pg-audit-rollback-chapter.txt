@@ -1,0 +1,24 @@
+# D02-52 · D52-01/02/03/04/05 PostgreSQL 专项 · 取证
+# 服务端 PostgreSQL 16.9｜库 infinite_creation_test（库名自检）｜端口 55433｜命令 node scripts/verify/tst-d52-pg.mjs
+# 收尾 pg_ctl -m fast stop，server stopped｜D52_EXIT=0
+
+=== RUN 1: D52 专项 ===
+[INFO][2026-11-30T01:16:22.494Z] 数据库驱动：PostgreSQL
+=== D52 · PostgreSQL 专项 ===
+PASS  PG52-01  listChanges 在 PG 可读且同一 ts 下按 id DESC 稳定  count=4 stable=true
+[INFO][2026-11-30T01:16:22.751Z] 投影段归属变更 {"project":"9fcff46c-f78c-4ca6-8f36-4e0a2b640aff","chapter":"49f76bff-33b3-4af4-a148-5a375d6ddb51","scene":"d52-rb-scn1","shots":1,"sample":[{"story_shot_id":"31f8d2d9-012d-4f88-afde-cb940d52a0d9","segment_id":"seg_26d3cd0ac5ccdf5aa0a6c0c5fdbd74ea"}]}
+PASS  PG52-02  结构化项目回滚：logId/force/sinceTs 三入口全部拒绝且零副作用  codes=STRUCTURED_ROLLBACK_FORBIDDEN,STRUCTURED_ROLLBACK_FORBIDDEN,STRUCTURED_ROLLBACK_FORBIDDEN same=true
+PASS  PG52-03  legacy 项目回滚仍可用  applied=1 gone=true
+[INFO][2026-11-30T01:16:22.837Z] 投影段归属变更 {"project":"5e89d438-7d4a-4bb7-9194-1db6756eedc7","chapter":"92fccb3c-0a77-4a26-af07-49490442cfa5","scene":"d52-ch-scn1","shots":2,"sample":[{"story_shot_id":"d45ac165-9511-43a7-8663-18521c6b0a03","segment_id":"seg_a08984826f83e197d251937bf0ac1d2e"},{"story_shot_id":"b66a933e-73e6-4bb1-865e-6170686fad96","segment_id":"seg_e99b2c3ea19b0666f9da2fcd62e73671"}]}
+[INFO][2026-11-30T01:16:22.843Z] 投影段归属变更 {"project":"5e89d438-7d4a-4bb7-9194-1db6756eedc7","chapter":"92fccb3c-0a77-4a26-af07-49490442cfa5","scene":"d52-ch-scn2","shots":2,"sample":[{"story_shot_id":"32e091a0-80ed-405a-ae78-98653f788370","segment_id":"seg_5551f7878febc1aae406568e4b28d72c"},{"story_shot_id":"1f2dc748-b8a0-4ab6-83aa-bf47a5fd1fca","segment_id":"seg_8df6efada878df91e5cb308c5180dc2a"}]}
+PASS  PG52-04  章级投影：2 场次 4 镜 → 4 段、各场次 idx 从 1 起、重复调用幂等  scenes=2 created=4 idx=1,1,2,2 idem=4
+[INFO][2026-11-30T01:16:22.903Z] 投影段归属变更 {"project":"247ea05d-cd72-4b2a-8bac-dede94f0317a","chapter":"f673ae8d-2eb8-4117-883f-784fde6a7c31","scene":"d52-ch-atomic-scn1","shots":2,"sample":[{"story_shot_id":"75ba34a0-6279-4f0c-a0ef-65e70db735ca","segment_id":"seg_f43f9eb19112139dac1a32e98ae5fa0f"},{"story_shot_id":"dcd915c9-0a19-4291-8b88-2dffd0b2b5a1","segment_id":"seg_5931a23351c875f93f61d8362af1001f"}]}
+[INFO][2026-11-30T01:16:22.908Z] 投影段归属变更 {"project":"247ea05d-cd72-4b2a-8bac-dede94f0317a","chapter":"f673ae8d-2eb8-4117-883f-784fde6a7c31","scene":"d52-ch-atomic-scn2","shots":2,"sample":[{"story_shot_id":"c8a211e6-d516-4811-9b88-ee0971ed5c5a","segment_id":"seg_ce313d75e0d19303844d8411fcbdc158"},{"story_shot_id":"9214ee89-8e46-49f9-85fd-9ba0897b658e","segment_id":"seg_dcfa10b66e55aee826942d7316a7db06"}]}
+PASS  PG52-05  章级投影原子性：第二场次候选冲突 ⇒ 整章零写入  code=UNIT_SEGMENT_CANDIDATE_CONFLICT segsSame=true
+[INFO][2026-11-30T01:16:22.956Z] 投影段归属变更 {"project":"0d89fd0b-894f-4c8e-8f5d-45b09a705238","chapter":"16020e5d-8cf4-44ab-9465-e0c1064704e9","scene":"d52-vol-scn1","shots":1,"sample":[{"story_shot_id":"aeb7c0f9-4d06-44a0-8ed3-347f3d6921e5","segment_id":"seg_d874dba1dc4636d1f800639789d2eb7f"}]}
+PASS  PG52-06  VOLATILE：只改 segment_id 不产生 A2 update 日志  before=0 after=0
+[INFO][2026-11-30T01:16:23.000Z] 投影段归属变更 {"project":"7d354857-bd5f-4d66-b496-389a70ca8991","chapter":"34a9ea29-034f-4c63-802e-7fd735c278f2","scene":"d52-cascade-scn1","shots":1,"sample":[{"story_shot_id":"82313aaf-47f5-4e02-a6e7-11d888af5246","segment_id":"seg_a2e58b40b5c1905745c1c9c7b1797245"}]}
+PASS  PG52-07  章删除级联：镜/资产引用/段清零，删除审计保留 before.segment_id  ss=0 seg=0 assets=0 delBefore=seg_a2e58b40b5c1905745c1c9c7b1797245
+
+D52-PG-RESULT {"dialect":"postgres","total":7,"pass":7,"fail":0,"ok":true,"cases":[{"id":"PG52-01","ok":true},{"id":"PG52-02","ok":true},{"id":"PG52-03","ok":true},{"id":"PG52-04","ok":true},{"id":"PG52-05","ok":true},{"id":"PG52-06","ok":true},{"id":"PG52-07","ok":true}]}
+D52_EXIT=0

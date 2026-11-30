@@ -141,6 +141,10 @@ test('A06-10 A3 复合主键实体：applyInverse 一律拒绝，且不写 rever
   const row = mkShotAssetRow('ss-a06', 'voice', 'as-voice-1');
   const logId = recordChange({ entity: 'shot_asset', action: 'create', after: row });
   assert.ok(logId);
+  // D52-DEC-02：结构化项目一律禁止回滚（H-13）。本用例验证的是**底层服务**对复合主键的
+  // 拒绝策略，因此先显式关闭结构化开关（行数据保留，等价于"关闭开关后的历史结构化项目"），
+  // 否则会在更早的结构化保护处被拦下，测不到 applyInverse 这一层。
+  core.setStructuredSpec('p-a06', false);
   assert.throws(
     () => rollbackLogs({ projectId: 'p-a06', logId }),
     (e) => e.code === 'ROLLBACK_UNSUPPORTED_ENTITY',

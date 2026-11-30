@@ -1,6 +1,6 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
-import { legacyShotWrite, Chapters, Shots, withWriteContext, tx, pickChapterFields } from '@/lib/core/index.js';
+import { legacyShotWrite, Chapters, Shots, withWriteContext, tx, txProject, pickChapterFields, isStructuredSpec, projectChapterUnits } from '@/lib/core/index.js';
 import { activeJobOfChapter } from '@/lib/agent/index.js';
 
 export const dynamic = 'force-dynamic';
@@ -25,18 +25,37 @@ export async function PATCH(req, { params }) {
     try {
       // 改标题要连带迁移该章分镜的 chapter 字段（shots 按标题归属）：包一个事务，
       // 避免「标题改了、部分分镜还挂在旧标题下」这种半迁移状态。
-      const c = tx(() => {
-        const updated = Chapters.update(cid, patch);
-        if (!updated) return null;
-        if (patch.title !== undefined && before.title !== updated.title) {
-          for (const s of Shots.list(id)) if (s.chapter === before.title) legacyShotWrite('PATCH /chapters/:cid', () => Shots.update(s.id, { chapter: updated.title }));
-        }
-        return updated;
-      });
+      // H-08（D02-40 §4.5）：结构化项目的段由投影生成，改标题后必须**重投影**，
+      // 否则 `shots.chapter` 仍停在旧标题，按章查段/合成整片都会漏掉它们。
+      // legacy 项目保持原样（直接改 shots.chapter，不触发投影）。
+      const structured = isStructuredSpec(id);
+      const c = structured
+        ? txProject(id, () => {
+          const updated = Chapters.update(cid, patch);
+          if (!updated) return null;
+          if (patch.title !== undefined && before.title !== updated.title) {
+            projectChapterUnits({ projectId: id, chapterId: cid, writer: 'projection' });
+          }
+          return updated;
+        })
+        : tx(() => {
+          const updated = Chapters.update(cid, patch);
+          if (!updated) return null;
+          if (patch.title !== undefined && before.title !== updated.title) {
+            for (const s of Shots.list(id)) if (s.chapter === before.title) legacyShotWrite('PATCH /chapters/:cid', () => Shots.update(s.id, { chapter: updated.title }));
+          }
+          return updated;
+        });
       if (!c) return NextResponse.json({ error: '章节不存在' }, { status: 404 });
       return NextResponse.json(c);
     } catch (e) {
-      if (e && (e.code === 'DUP_CHAPTER_TITLE' || e.code === 'EMPTY_CHAPTER_TITLE')) return NextResponse.json({ error: e.message }, { status: 400 });
+      if (e && (e.code === 'DUP_CHAPTER_TITLE' || e.code === 'EMPTY_CHAPTER_TITLE' || e.code === 'CHAPTER_HAS_UNSCOPED_SHOTS')) {
+        return NextResponse.json({ error: e.message }, { status: 400 });
+      }
+      // 章级重投影撞上候选保护：这是"改不动"，不是服务器错误。
+      if (e && e.code === 'UNIT_SEGMENT_CANDIDATE_CONFLICT') {
+        return NextResponse.json({ error: e.message, code: e.code, detail: e.detail }, { status: 409 });
+      }
       throw e;
     }
   });

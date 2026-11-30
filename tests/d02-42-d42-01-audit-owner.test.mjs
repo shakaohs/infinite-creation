@@ -137,6 +137,9 @@ test('D42-01-H 端到端回滚：行早已不存在 ⇒ 无快照回滚成功且
   assert.ok(createLog);
   // 行被别的东西删掉了（模拟漂移），此时回滚"新建"没有行可归属
   db.prepare('DELETE FROM story_shots WHERE id = ?').run('ss-d42-gone');
+  // D52-DEC-02：结构化项目禁止回滚。本用例验证的是底层服务的**无快照归属**分支，
+  // 因此显式关闭结构化开关后再调用（行已删，开关只影响"这条路是否允许"）。
+  core.setStructuredSpec('p-d42', false);
   const r = rollbackLogs({ projectId: 'p-d42', logId: createLog, force: true });
   assert.equal(r.applied.length, 1);
   const rollbackLog = listChanges('p-d42', { entity: 'story_shot', limit: 1000 })
