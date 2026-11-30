@@ -1,0 +1,15 @@
+# D02-56-R1 · SQLite 专项（章改名后的 clear 候选保护，7 条）· 取证
+# 命令：IC_DATA_DIR=<tmp> node --test --test-force-exit tests/d02-56-r1-clear-rename.test.mjs
+# 退出码：0（7/7）
+
+ok 1 - R1-01 章节改名后 clear 遇候选 ⇒ CHAPTER_HAS_RENDER_CANDIDATES（按章 id 认出来），零写入
+ok 2 - R1-02 未改名 clear 遇候选 ⇒ 仍然拒绝（原有行为不变）
+ok 3 - R1-03 章节改名后无候选 ⇒ clear 正常执行且投影完成
+ok 4 - R1-04 别的章有候选：本章 clear 不受影响，另一章的段与候选也不被动
+ok 5 - R1-05 0 归属遗留段（改名后连标题也对不上）：clear 不删它、候选原样，它在投影里以 blocked 呈现
+ok 6 - R1-06 legacy 项目行为不变：删章照旧级联删候选；候选识别仍能按标题命中
+ok 7 - R1-07 段被两章镜共享（脏数据）：清其中一章仍被候选挡住（章 id 关联不靠标题）
+# tests 7
+# pass 7
+# fail 0
+# skipped 0

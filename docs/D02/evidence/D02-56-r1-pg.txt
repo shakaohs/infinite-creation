@@ -1,0 +1,33 @@
+# D02-56-R1 · PostgreSQL 专项（章改名后的 clear 候选保护，5 项）· 取证
+# 服务端 PostgreSQL 16.9｜库 infinite_creation_test（脚本前置库名自检，不符 exit 2）｜端口 55433
+# 入口：真实 Agent 工具 runTool('set_storyboard')；收尾 pg_ctl -m fast stop
+# 命令：PGHOST=127.0.0.1 PGPORT=55433 PGUSER=postgres PGDATABASE=infinite_creation_test node scripts/verify/tst-d56-r1-pg.mjs
+
+=== RUN 1: D56-R1 专项 ===
+[INFO][2026-11-30T03:42:53.810Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T03:42:53.943Z] 投影段归属变更 {"project":"7dbadffd-ad1b-4508-897d-23ce362985b0","chapter":"be42e32f-4759-4fe0-98d9-bf748c6a87ec","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"45ce4252-02fd-44c3-837f-1f73c6f16c0f","segment_id":"seg_bc42125b9ab40146af2d32813e9b410c"},{"story_shot_id":"225605fa-56ef-43dd-9919-d1ea15bf0b45","segment_id":"seg_566b32e7259bb046ffcdf6085c7ecca7"}]}
+[INFO][2026-11-30T03:42:53.944Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"7dbadffd-ad1b-4508-897d-23ce362985b0"}
+PASS  PGR1-01  改名后 clear 遇候选 ⇒ 拒绝，镜/段/候选/资产/审计全不变  staleTitles=["第1章","第1章"] err=CHAPTER_HAS_RENDER_CANDIDATES matched=chapter_id ss=2 segs=2 logs=11/11 cand=1
+[INFO][2026-11-30T03:42:54.002Z] 投影段归属变更 {"project":"1946cc71-8a3f-4e55-8c61-60cffd62d276","chapter":"8285135f-b00b-4e80-939b-c418342a7e29","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"ba9bd4f6-dc27-402f-8685-f1bba62a6fd5","segment_id":"seg_a8441e7309c36be79d79e1a3519e1c02"},{"story_shot_id":"f8c40127-5845-47d9-a273-6fa01b122ea3","segment_id":"seg_72a0f192c155da8d775695f192d73304"}]}
+[INFO][2026-11-30T03:42:54.002Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"1946cc71-8a3f-4e55-8c61-60cffd62d276"}
+[INFO][2026-11-30T03:42:54.020Z] 投影段归属变更 {"project":"1946cc71-8a3f-4e55-8c61-60cffd62d276","chapter":"8285135f-b00b-4e80-939b-c418342a7e29","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"55689d89-5612-43a7-8f54-f855ca4e3d08","segment_id":"seg_2753bb8b7c331e7f9812f6b5a91ac39a"}]}
+[INFO][2026-11-30T03:42:54.021Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":2,"blocked":0,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":2,"assetShots":1,"projectId":"1946cc71-8a3f-4e55-8c61-60cffd62d276"}
+PASS  PGR1-02  改名后无候选 ⇒ clear 正常执行、投影建段、新段写新标题  segs=1 chapter=改名后的第1章 idx=1
+[INFO][2026-11-30T03:42:54.059Z] 投影段归属变更 {"project":"ef60ce7f-c4d5-4f77-a28f-4b825ba57aa4","chapter":"ced53825-bfc2-4f5f-a5fc-acfd63a44c56","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"4957668a-3166-4668-9eee-cca7dd187c7d","segment_id":"seg_b5181e3610dadd31c548b0071ffff8bd"}]}
+[INFO][2026-11-30T03:42:54.059Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"ef60ce7f-c4d5-4f77-a28f-4b825ba57aa4"}
+[INFO][2026-11-30T03:42:54.073Z] 投影段归属变更 {"project":"ef60ce7f-c4d5-4f77-a28f-4b825ba57aa4","chapter":"0780d116-4db0-4000-ba01-5d2df6e33b88","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"07e08573-3024-4cb3-a161-0bdf71b39a4e","segment_id":"seg_00431b1c0a5f663ca94ccb5d22dfb2e9"}]}
+[INFO][2026-11-30T03:42:54.073Z] 结构化分镜章级投影 {"chapters":["第2章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"ef60ce7f-c4d5-4f77-a28f-4b825ba57aa4"}
+[INFO][2026-11-30T03:42:54.090Z] 投影段归属变更 {"project":"ef60ce7f-c4d5-4f77-a28f-4b825ba57aa4","chapter":"ced53825-bfc2-4f5f-a5fc-acfd63a44c56","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"35b460fe-fb1b-436a-90b7-a0841357683c","segment_id":"seg_d6c944e26d1d53d55b53416ae6beac77"}]}
+[INFO][2026-11-30T03:42:54.090Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":0,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"ef60ce7f-c4d5-4f77-a28f-4b825ba57aa4"}
+PASS  PGR1-03  两章对照：有候选的章不牵连另一章，自身 clear 仍被拒  ch1ok=true ch2intact=true err=CHAPTER_HAS_RENDER_CANDIDATES
+[INFO][2026-11-30T03:42:54.129Z] 投影段归属变更 {"project":"73c06c61-a67c-4852-b381-07c49b8b20d8","chapter":"0d34cf9c-24ce-4b72-8666-dd1a723ca3ac","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"807c251c-97ca-4032-bc1c-5ccb0980600b","segment_id":"seg_364d294dab2ec3b9d65fedae312d13cd"}]}
+[INFO][2026-11-30T03:42:54.129Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"73c06c61-a67c-4852-b381-07c49b8b20d8"}
+PASS  PGR1-04  未改名 clear 遇候选仍拒绝（D56 原有行为回归）  err=CHAPTER_HAS_RENDER_CANDIDATES
+[INFO][2026-11-30T03:42:54.174Z] 投影段归属变更 {"project":"e841961c-b425-42d7-a353-cf3b057e13c7","chapter":"8c97d0d4-2f8d-41f5-a370-d4cc88ee97da","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"5cfc0485-7f57-40ce-984e-a7e7c666bbaf","segment_id":"seg_2890584bfc1366ea5dcc790ce1f97902"},{"story_shot_id":"a4410f80-3f8a-4c77-bea0-8ac54bf9a6b2","segment_id":"seg_dc6d7f7b1c87eb1a14130deb7f108416"}]}
+[INFO][2026-11-30T03:42:54.174Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"e841961c-b425-42d7-a353-cf3b057e13c7"}
+[INFO][2026-11-30T03:42:54.192Z] 投影段归属变更 {"project":"e841961c-b425-42d7-a353-cf3b057e13c7","chapter":"8c97d0d4-2f8d-41f5-a370-d4cc88ee97da","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"d8c79130-5a2d-4ead-9ab6-71ce970f3cc1","segment_id":"seg_b29dd1e7ce4e8ffc1f1412376927237b"}]}
+[INFO][2026-11-30T03:42:54.192Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":1,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"e841961c-b425-42d7-a353-cf3b057e13c7"}
+PASS  PGR1-05  0 归属遗留段（改名后）：clear 不删它、候选原样、投影报 blocked  owners=0 kept=true candHost=true
+
+D56-R1-PG-RESULT {"total":5,"pass":5,"fail":0,"ok":true}
+R1_EXIT=0

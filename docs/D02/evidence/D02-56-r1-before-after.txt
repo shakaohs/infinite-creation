@@ -1,0 +1,34 @@
+# D02-56-R1 · 缺陷「修复前 / 修复后」对照（真跑，非推断）
+# 生成时间：2026-11-30 (CST)
+# 手法：git worktree 检出基线 d61c321 到独立目录（不动工作区），同一探针分别对两个版本跑。
+# 场景：结构化项目 → 写 2 镜（2 段）→ 给第 1 段挂 shot_videos 候选 → 改章标题（章 id 不变）→ set_storyboard(clear=true)
+
+## 1) 缺陷成因（旧 SQL，基线 d61c321 的 db.js）
+# 命令：git show d61c321:lib/core/db.js | sed -n '/^function renderCandidatesOf/,/^}/p'
+function renderCandidatesOf(db, pid, chapter) {
+  const segs = db.prepare('SELECT id FROM shots WHERE project_id = ? AND chapter = ?').all(pid, chapter.title);
+  if (!segs.length) return [];
+  const ph = segs.map(() => '?').join(',');
+  const rows = db.prepare('SELECT shot_id, COUNT(*) AS n FROM shot_videos WHERE shot_id IN (' + ph + ') GROUP BY shot_id')
+    .all(...segs.map((x) => x.id));
+  return rows.map((r) => ({ segment_id: r.shot_id, candidates: Number(r.n) }));
+}
+
+## 2) 真跑对照
+--- 修复前（worktree @ d61c321）---
+THREW   : (未抛错 —— 放行了)
+SS_AFTER: [{"shot_no":1,"visual_content":"重写","segment_id":"seg_f3253bb907c8028d53f2037500c457f5"}]
+CAND_HOST_OWNERS: 0 (0 = 候选宿主已失去全部镜归属)
+SEG_COUNT: 2
+CAND_ALIVE: 1
+
+--- 修复后（HEAD 工作区）---
+THREW   : CHAPTER_HAS_RENDER_CANDIDATES
+SS_AFTER: [{"shot_no":1,"visual_content":"镜一","segment_id":"seg_9afe0ebfcaffafb2b35bc30531111a8b"},{"shot_no":2,"visual_content":"镜二","segment_id":"seg_064ece0c35cc75ba7cda3289a9182adb"}]
+CAND_HOST_OWNERS: 1 (0 = 候选宿主已失去全部镜归属)
+SEG_COUNT: 2
+CAND_ALIVE: 1
+
+## 3) 结论
+# 修复前：未抛错（放行）⇒ 本章镜被重写，候选宿主的归属镜数 1→0，段数 2（旧段成遗留段 + 新段）。
+# 修复后：抛 CHAPTER_HAS_RENDER_CANDIDATES ⇒ 镜/段/候选一字未动，候选宿主仍归属 1 镜。
