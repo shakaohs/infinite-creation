@@ -140,19 +140,22 @@ assertNoRenderCandidates(db, pid, chapter)     db.js:1516
 | `id` | `uid()` = `crypto.randomUUID()`（utils.js:5） | **随机**，不含时间序 |
 | 排序 | `ORDER BY ts ASC/DESC, id ASC/DESC`（changelog.js:374、519） | **稳定**（可重复、可分页），但**不是因果序** |
 
-**本轮实测（更正后）**：
+**本轮实测（更正后）**（数据来自 §十四 的原始快照，可直接复核）：
 
-- **同毫秒多事件确实存在**，但证据不是原报告引用的那条：`sqlite-r2-11-before.json` / `sqlite-r2-12-before.json`（以及对应 after）
-  的快照里 `sameTsGroups=1` —— 同一个 `ts=1796014973425` 下压着 **4 条**记录（`story_shot` create ×2、`shot_asset` create ×2），
-  可由 §十四 的原始快照直接复核；
-- 原报告引用 `D02-56-r2-evidence.txt` 的 `…352` / `…353` 作同毫秒证据是**错的**：这两条相差 1 毫秒（`sameTsGroups=0`），
-  不构成同毫秒事件；
-- PostgreSQL 侧同批快照 `sameTsGroups=0`（写入更慢，本次没撞到同一毫秒）—— 这也说明"同毫秒"是**概率事件**，
-  不能拿"某次没出现"当"不存在"。
+- **SQLite R2-11** before/after 快照：`sameTsGroups=1`，同一 `ts=1796014973425` 下有 **4 条**记录
+  （`story_shot` create ×2、`shot_asset` create ×2）；
+- **SQLite R2-12** before/after 快照：`sameTsGroups=1`，同一 `ts=1796014973478` 下有 **2 条**记录
+  （`story_shot` create ×1、`shot_asset` create ×1）；
+- **PostgreSQL R2-11 / R2-12** before/after 快照：`sameTsGroups=0`，本轮没有出现同毫秒记录
+  （PG 写入更慢；"同毫秒"是概率事件，不能拿某次没出现当不存在）。
+
+这证明同毫秒事件在当前系统中**实际可能出现**，但不能通过随机 UUID 排序推断业务因果顺序。
+
+- 原报告引用 `D02-56-r2-evidence.txt` 的 `…352` / `…353` 作同毫秒证据是**错的**：这两条相差 1 毫秒，不构成同毫秒事件。
 
 > **更正**：原报告 §七 写"`R2-04` 的两次投影在同一毫秒内完成（ts 相差 1ms 的日志…）"，把"相差 1ms"误读成"同毫秒"。
-> 正确的表述是：**源码机制（`ts` 只有毫秒精度）决定了同毫秒内可能有任意多条审计记录，本轮在 SQLite 侧实测到同 ts 4 条**；
-> 稳定排序只能保证**读取顺序可重复**（`ts,id` 两库一致），不能证明真实业务因果顺序。
+> 正确的表述是：**源码机制（`ts` 只有毫秒精度）决定了同毫秒内可能有任意多条审计记录，本轮在 SQLite R2-11（同 ts 4 条）
+> 与 R2-12（同 ts 2 条）实测到了**；稳定排序只能保证**读取顺序可重复**（`ts,id` 两库一致），不能证明真实业务因果顺序。
 
 ⇒ 任务书 §3.3 的要求仍然成立：当"谁先谁后"会影响归属判断时（例如同一段先后被两章持有），必须判定为**无法证明**，不得靠 `ts`/`id` 选边。
 
@@ -382,9 +385,10 @@ D56-R2-PG-RESULT {"total":10,"pass":10,"fail":0,"ok":true}
 实测：
 
 ```
-R2-11  : total=11→11  complete=true  sameTsGroups=1（ts=…425 下 4 条）  分页 1 页 11 条，逐字段一致
+R2-11  : total=11→11  complete=true  sameTsGroups=1（ts=1796014973425 下 4 条）  分页 1 页 11 条，逐字段一致
+R2-12  : total=8→8    complete=true  sameTsGroups=1（ts=1796014973478 下 2 条）  分页 1 页 8 条，逐字段一致
 R2-14  : total=526  pages=3  count=526  duplicates=0  missing=0 extra=0 fieldDiffs=0
-PGR2-06: logs=11→11  分页 1 页 11 条，逐字段一致（sameTsGroups=0）
+PGR2-06: logs=11→11  分页 1 页 11 条，逐字段一致（PostgreSQL R2-11/R2-12 均 sameTsGroups=0）
 PGR2-10: total=526  pages=3  count=526  duplicates=0  missing=0 extra=0 fieldDiffs=0
 ```
 
@@ -496,7 +500,7 @@ PGR2-10: total=526  pages=3  count=526  duplicates=0  missing=0 extra=0 fieldDif
 | B1-02 | 补 `updateStoryShot` 纯指针变化的正式测试 | **已补正** | 新增 `R2-13`（SQLite）/`PGR2-09`（PG），**真实导入并调用 `updateStoryShot()`**：断言指针真的变、`updated_at` 前进、该镜 A2 日志条数不变、项目内 update 日志不变；并加**对照组**（改 `visual_content` 立刻 +1 条 update，且该条 `after.segment_id` 为新指针）以排除"审计链路坏了"的可能。已在代码注释与本表标注**【机制探针】**：合成段 id 只用于测 VOLATILE 过滤，不代表生产会写这种 id；与 `R2-04`/`PGR2-03`（投影裸 SQL 路径）**分开保留，未合并** |
 | B1-03 | 留存操作前后原始快照 | **已补正** | 8 份快照落 `docs/D02/evidence/D02-56-r2-snapshots/`，含项目 id、时间、逐表全字段原始行、完整 `change_logs` 原始行、条数、排序、完整性结果；sha256 见 §十四。快照保存的是**原始记录**，不是条数/摘要/哈希。比较范围按 §十四 表逐项写明（并明确"不是整库全表"） |
 | B1-04 | `change_logs` 分页完整性逐条验证 | **已补正** | `pageAllLogs()` 改为返回完整记录 + 页数 + id 集合 + 重复数 + 完整性；新增 `compareLogCovers()` 做 ID 集合差 + 逐条字段级比对（递归稳定序列化，`before`/`after`/`meta` 全比）。新增 `R2-14`/`PGR2-10`（520 条，`pages=3`、`duplicates=0`、`missing/extra/fieldDiffs` 全 0）专门证明 >500 条也能读全 |
-| B1-05 | 同毫秒事件措辞修正 | **已补正（并换了正确样例）** | §七 已改：原引用的 `…352`/`…353` 相差 1ms，**不是**同毫秒证据，该表述已删除。新的实测证据在快照里：SQLite `r2-11`/`r2-12` 快照 `sameTsGroups=1`，同一 `ts=1796014973425` 下 4 条记录（story_shot ×2 + shot_asset ×2）；PG 同批为 0（概率事件）。结论改为"源码机制决定同毫秒可能多条，SQLite 实测到，稳定排序只保证读取顺序可重复、不证明因果" |
+| B1-05 | 同毫秒事件措辞修正 | **已补正（并换了正确样例）** | §七 已改：原引用的 `…352`/`…353` 相差 1ms、**不是**同毫秒证据，该表述已删除。新证据（原始快照，逐文件可复核）：**SQLite R2-11** `sameTsGroups=1`，同一 `ts=1796014973425` 下 4 条（`story_shot` create ×2、`shot_asset` create ×2）；**SQLite R2-12** `sameTsGroups=1`，同一 `ts=1796014973478` 下 2 条（`story_shot` create ×1、`shot_asset` create ×1）；**PostgreSQL R2-11 / R2-12** `sameTsGroups=0`。结论不变："源码机制决定同毫秒可能多条，SQLite 实测到，稳定排序只保证读取顺序可重复、不证明因果" |
 | B1-06 | 核实并补充 17 条历史失败基线对照 | **已补正（并标明边界）** | 找到原始基线（`%TEMP%\full-baseline17.log`，未编辑）→ 原样纳入仓库（sha256 `341205c3…`）→ 保存当前全量输出 → 用 `cmp-d56-r2-baseline.mjs` 按名字对齐、按原因签名逐条比较 → 17/17 一致、新增失败 0、退出码 0。**边界**：基线不含 commit 信息（1315 vs 当前 1394 用例），故结论只到"同一批用例名在同一原因签名下失败"，不是"同一次运行的复现" |
 | B1-07 | 纠正候选测试数据来源描述 | **已补正** | §十三 逐条列出"孤儿段形成路径 / 候选如何产生 / 真实业务函数 / 测试辅助插入 / 人为构造损坏"。明确：**候选一律由 `addCandidate()` 直插 `shot_videos`，不是视频生成流程产出**；本轮不宣称完整生成流水线已端到端验证。测试文件里每条用例也补了同样的来源注释 |
 | B1-08 | 生产库状态与回填成本措辞收口 | **已补正** | §十七 改为"本轮没有连接生产环境；记录的 SHA 只对应本地工作区文件 `data/ic.db`，不能用于证明生产数据库状态"；§18.2 撤回"生产结构化项目为 0、回填成本≈0"，改为"取决于正式环境项目数量与历史归属可证明程度，当前未取得生产数据，尚不能确认回填成本" |
