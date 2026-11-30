@@ -140,6 +140,12 @@ test('D55-P05 场次镜被删空：章级投影不清理 0 镜段（已登记边
   const orphan = db.prepare('SELECT * FROM shots WHERE id = ?').get(idA);
   assert.ok(orphan, '旧段仍在（它有可能是候选的宿主，不能被静默删除）');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM story_shots WHERE segment_id = ?').get(idA).n, 0, '它已经没有任何镜归属');
+  // D55-R1：遗留段必须让出独占 idx —— 章内不允许两条段共用一个序号
+  {
+    const idxs = segsOf(p.id).map((x) => Number(x.idx));
+    assert.equal(new Set(idxs).size, idxs.length, '章内 idx 必须唯一，实际=' + idxs.join(','));
+    assert.equal(Number(orphan.idx), 2, '遗留段被排到有效段之后');
+  }
   // 活着的段身份不变，序号按当前场次顺序重排为 1
   assert.equal(shot(p.id, ch.id, 2).segment_id, idB, '段身份不变（只是 idx 变了）');
   assert.equal(Number(db.prepare('SELECT idx FROM shots WHERE id = ?').get(idB).idx), 1);
