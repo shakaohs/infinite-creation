@@ -1,6 +1,8 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
-import { Projects, Chapters, importStoryboard, xlsxToTable, withWriteContext } from '@/lib/core/index.js';
+import {
+  Projects, Chapters, importStoryboard, importStoryboardStructured, xlsxToTable, withWriteContext, isStructuredSpec,
+} from '@/lib/core/index.js';
 import { activeJobOfChapter } from '@/lib/agent/index.js';
 
 export const dynamic = 'force-dynamic';
@@ -96,21 +98,44 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: '本章正在运行任务，运行中不可整章替换分镜；请等任务结束或改选「追加导入」' }, { status: 409 });
   }
 
+  // 双轨分流（D54-03）：结构化项目只走 Stage 3 导入链（story_shots + shot_assets + 投影），
+  // 绝不进 legacy `Shots.create/remove`；legacy 项目保持原有路径一字不动。
+  const structured = isStructuredSpec(id);
+
   try {
-    const run = () => importStoryboard(id, chapter.title, table, {
-      replace,
-      createMissing: body?.createMissing !== false,
-      mergeSegments: body?.mergeSegments === true,
-      dryRun,
-      force: body?.force === true,
-    });
+    const run = () => (structured
+      ? importStoryboardStructured(id, chapter.title, table, {
+        // 不在这里替用户改成追加：结构化分支只支持追加，`replace` 为 true 时由 core 明确拒绝，
+        // 让用户自己选「追加导入」——"以为替换了、其实追加了"比报错危险得多。
+        replace,
+        createMissing: body?.createMissing !== false,
+        dryRun,
+        mergeSegments: body?.mergeSegments === true,
+        force: body?.force === true,
+      })
+      : importStoryboard(id, chapter.title, table, {
+        replace,
+        createMissing: body?.createMissing !== false,
+        mergeSegments: body?.mergeSegments === true,
+        dryRun,
+        force: body?.force === true,
+      }));
     const result = dryRun
       ? await run()
       : await withWriteContext('POST /api/projects/:id/chapters/:cid/storyboard/import', run);
     return NextResponse.json({ ok: true, ...result, ...(sheetInfo ? { fromFile: fileName || 'xlsx', ...sheetInfo } : {}) });
   } catch (e) {
     // 校验类错误带上逐条明细，前端可直接展示「哪一镜哪一条不合格」
-    const detail = Array.isArray(e?.details) ? e.details : null;
-    return NextResponse.json({ error: e?.message || '导入失败', details: detail }, { status: 400 });
+    const detail = Array.isArray(e?.details) ? e.details : (e?.detail ?? null);
+    const code = String(e?.code || '');
+    // 409 = "状态冲突，改不动"，不是"参数写错了"：
+    //   · IMPORT_DUPLICATE_SHOT_NO —— 表里镜号重复（撞章内唯一约束，需作者改表）
+    //   · UNIT_SEGMENT_CANDIDATE_CONFLICT / CHAPTER_HAS_RENDER_CANDIDATES —— 投影侧候选保护
+    //   · STRUCTURED_LEGACY_WRITE_FORBIDDEN —— 结构化项目不得进 legacy 写链
+    if (code === 'IMPORT_DUPLICATE_SHOT_NO' || code === 'UNIT_SEGMENT_CANDIDATE_CONFLICT'
+      || code === 'CHAPTER_HAS_RENDER_CANDIDATES' || code === 'STRUCTURED_LEGACY_WRITE_FORBIDDEN') {
+      return NextResponse.json({ error: e?.message || '导入失败', code, detail, details: detail }, { status: 409 });
+    }
+    return NextResponse.json({ error: e?.message || '导入失败', ...(code ? { code } : {}), details: detail, detail }, { status: 400 });
   }
 }

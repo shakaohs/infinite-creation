@@ -1,0 +1,25 @@
+# D02-54 · D54 PostgreSQL 专项（H-07 结构化导入）· 取证
+# 服务端 PostgreSQL 16.9｜库 infinite_creation_test（脚本前置库名自检，不符 exit 2）｜端口 55433
+# 连接：脚本内走应用真实连接路径（IC_DB=postgres + DATABASE_URL），非 node:test 进程
+# 收尾：pg_ctl -m fast stop，server stopped｜D54_EXIT=0
+# 命令：PGHOST=127.0.0.1 PGPORT=55433 PGUSER=postgres PGDATABASE=infinite_creation_test node scripts/verify/tst-d54-pg.mjs
+
+=== RUN 1: D54 专项 ===
+[INFO][2026-11-30T01:57:46.178Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T01:57:46.311Z] 投影段归属变更 {"project":"f55afa96-07a6-40b5-b7a1-6c3abce7e90e","chapter":"64302f0d-430c-47a8-8fdf-483c8b8526ee","scope":"chapter","scenes":1,"shots":3,"sample":[{"story_shot_id":"62439989-a30f-41fa-874a-60aabdf12f16","segment_id":"seg_cda45921a38d959cb0438366d80e6171"},{"story_shot_id":"7a0e52ec-e772-4892-b1ab-52d1e51d153c","segment_id":"seg_a565f89a489dbbecf084678f6543f6b4"},{"story_shot_id":"2efe98ce-1ac7-4584-8de4-ada43f50c88d","segment_id":"seg_bd4c95be6896de8c019bec4aade90084"}]}
+PASS  PG54-01  结构化导入 3 镜：镜号/场次身份/六类绑定/投影段一致  rows=3 binds=10 segs=3 voices=1
+[INFO][2026-11-30T01:57:46.336Z] 投影段归属变更 {"project":"6c7fd758-81c3-42b3-a36c-85309abbb228","chapter":"f66100bb-7ea6-43b2-84df-7672d7eb9d39","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"d52b3b40-4825-4031-97ad-05c35b0c8b43","segment_id":"seg_2fcfabd73f8b067bd7ee2604a1f25aa3"},{"story_shot_id":"13fcfe4b-5039-47dc-b348-b3f76f9e0b3d","segment_id":"seg_8b032617b5ae3ae25fd302a29f495f89"}]}
+[INFO][2026-11-30T01:57:46.350Z] 投影段归属变更 {"project":"6c7fd758-81c3-42b3-a36c-85309abbb228","chapter":"f66100bb-7ea6-43b2-84df-7672d7eb9d39","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"2daae1b1-989d-47ca-b347-fc7e9c4250f2","segment_id":"seg_506d7e008b2fdcc34f97d1811ec3346f"}]}
+PASS  PG54-02  追加导入：既有镜保留、镜号顺延到章末、段数=3  rows=3 idx=1/2/3 segs=3
+PASS  PG54-03  资产无法解析 ⇒ IMPORT_ASSET_UNRESOLVED 且零变化  code=IMPORT_ASSET_UNRESOLVED same=true
+PASS  PG54-04  场次基线缺失 ⇒ IMPORT_SCENE_BASELINE_MISSING 且第一行也回滚  code=IMPORT_SCENE_BASELINE_MISSING row=2
+PASS  PG54-05  表内重复镜号 ⇒ IMPORT_DUPLICATE_SHOT_NO 且零写入  code=IMPORT_DUPLICATE_SHOT_NO
+PASS  PG54-06  投影阶段失败 ⇒ 镜/绑定/段一起回滚  code=CHAPTER_HAS_UNSCOPED_SHOTS segs=0
+(node:36424) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PG54-07  项目锁跨进程真实互斥：持有期间本进程 txProject 被阻塞  waited=1363ms child=released
+PASS  PG54-08  legacy 导入回归：写 shots、不碰 story_shots / shot_assets  written=2 shots=2 ss=0
+PASS  PG54-09  真实 HTTP 导入入口（结构化）：200 + 镜/段落库  status=200 written=2 segs=2
+
+D54-PG-RESULT 9/9 PASS
+D54_EXIT=0

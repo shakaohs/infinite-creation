@@ -1,0 +1,31 @@
+# D02-54 · D54 SQLite 专项（核心 17 条 + HTTP 入口 7 条）· 取证
+# 命令：IC_DATA_DIR=<tmp> node --test --test-force-exit tests/d02-54-structured-import.test.mjs tests/d02-54-import-http.test.mjs
+
+ok 1 - D54-HTTP-01 结构化导入（replace=false）：200，镜 + 绑定 + 投影段全部落库
+ok 2 - D54-HTTP-02 结构化项目默认 replace=true ⇒ 400 IMPORT_REPLACE_UNSUPPORTED，且零写入
+ok 3 - D54-HTTP-03 场次基线不存在 ⇒ 400 IMPORT_SCENE_BASELINE_MISSING
+ok 4 - D54-HTTP-04 资产无法解析（createMissing=false）⇒ 400 IMPORT_ASSET_UNRESOLVED，不留资产
+ok 5 - D54-HTTP-05 表内重复镜号 ⇒ 409 IMPORT_DUPLICATE_SHOT_NO
+ok 6 - D54-HTTP-06 legacy 项目导入回归：走旧链路写 shots，不进 Stage 3
+ok 7 - D54-HTTP-07 结构化项目导入不存在章节 ⇒ 404（不改原错误处理）
+ok 8 - D54-01 三行导入：写 3 条 story_shots，镜号/全局号/场次身份全部就位
+ok 9 - D54-02 六类资产：表里出现的类别绑到真实 asset_id，未出现的类别不绑
+ok 10 - D54-03 导入后章级投影：段与镜一一对应，段 A 组 id 来自 shot_assets
+ok 11 - D54-04 重复投影幂等：段 id/内容不变、无新增审计
+ok 12 - D54-05 资产不存在（createMissing=false）⇒ 整批拒绝且零写入
+ok 13 - D54-06 场次基线不存在 ⇒ 整批回滚（IMPORT_SCENE_BASELINE_MISSING）
+ok 14 - D54-07 跨项目资产引用 ⇒ 拒绝，不得把别的项目的资产绑上来
+ok 15 - D54-08 投影阶段失败 ⇒ 镜/绑定/段整批回滚（事务边界实证）
+ok 16 - D54-08b 旧段已成孤儿且有候选 ⇒ 追加导入不误伤它（换 alt 身份，候选零改写）
+ok 17 - D54-09 replace=false 追加：不删既有镜，新镜号顺延到章末
+ok 18 - D54-10 表内重复镜号 ⇒ 明确拒绝且零写入
+ok 19 - D54-11 legacy 导入行为不变：写 shots，不碰 Stage 3
+ok 20 - D54-12 导入失败不留本轮新建资产（含审计零增量）
+ok 21 - D54-13 replace 默认 true ⇒ 结构化分支显式拒绝（不静默改成追加）
+ok 22 - D54-14 mergeSegments ⇒ 显式拒绝（导入期不合并，段由投影决定）
+ok 23 - D54-15 dry-run：不写库、不建资产，仍能做场次与资产预检
+ok 24 - D54-16 场次歧义（同一场景名对应两条基线）⇒ 拒绝而不是猜
+# tests 24
+# pass 24
+# fail 0
+# skipped 0

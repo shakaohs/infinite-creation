@@ -123,7 +123,7 @@ test('A3-04 AS-8：场景资产与场次基线不一致 ⇒ 整次创建拒绝�
   void scene;
 });
 
-test('A3-05 静态：writeShotAssets 的生产调用方 = 复合入口 + Agent 结构化入口（D53-05 后）', () => {
+test('A3-05 静态：writeShotAssets 的生产调用方 = 复合入口 + Agent 入口 + 结构化导入（D54-01 后）', () => {
   const files = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -137,10 +137,15 @@ test('A3-05 静态：writeShotAssets 的生产调用方 = 复合入口 + Agent �
   const callers = files
     .filter((f) => !f.endsWith(path.join('render', 'shot-assets.js')))
     .filter((f) => /writeShotAssets\s*\(/.test(fs.readFileSync(f, 'utf8')))
-    .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'));
-  assert.deepEqual(callers, ['lib/agent/tools.js', 'lib/core/render/shot-composite.js'],
-    'A3 的生产调用方：复合入口（POST /shots）+ Agent 结构化入口（set_storyboard / update_shot）；'
-    + '接线变化必须同步报告');
+    .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'))
+    .sort();
+  assert.deepEqual(callers, [
+    'lib/agent/tools.js',
+    'lib/core/render/shot-composite.js',
+    'lib/core/storyboard-import.js',
+  ].sort(),
+    'A3 的生产调用方：复合入口（POST /shots）+ Agent 结构化入口（set_storyboard / update_shot）'
+    + '+ 结构化分镜导入（H-07 / D54）；接线变化必须同步报告');
 });
 
 test('A3-06 静态：writeStoryShotWithAssets 零生产调用方（能力不是接线，已登记）', () => {
