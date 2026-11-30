@@ -1,13 +1,19 @@
-# D02-56-R2 · SQLite 全量回归 · 取证（摘要 + 历史失败名单）
+# D02-56-R2-B1 · SQLite 全量回归 · 取证（摘要 + 历史失败名单）
 # 命令：IC_DATA_DIR=<tmp> node scripts/test-runner.mjs（唯一入口）
-# 退出码：1 —— 因 17 条历史失败；新增失败 0
+# 数据：2026-11-30（CST）· 仓库 HEAD 见提交说明 · 原始 TAP 全量输出见 D02-56-r2-full-current.log
+# 退出码：1 —— 因 17 条历史失败（与基线逐条对照见 D02-56-r2-baseline-compare.txt）；新增失败 0
 
-# tests 1392
-# pass 1364
+# tests 1394
+# pass 1366
 # fail 17
 # skipped 11
 
-## 历史 17 项失败（与基线 full-baseline17.log 按用例名 + 原因签名逐条比对：17/17 一致）
+## 与上一轮（R2 原始交付）的差异
+- 1392 → 1394：新增 2 条用例（R2-13 纯指针 update、R2-14 520 条审计分页），其余用例数不变。
+- fail 仍为 17，且与基线 D02-56-r2-baseline/full-baseline17.log **按用例名 + 原因签名逐条一致（17/17）**。
+  该对照由 `scripts/verify/cmp-d56-r2-baseline.mjs` 生成，退出码 0（见 D02-56-r2-baseline-compare.txt）。
+
+## 历史 17 项失败（名字与基线完全相同）
 - 分镜业务校验：台词速度按「真正落库的时长」算，说话人超 2 个拒绝
 - set_storyboard：章节必须存在（标题与 id 都认），不得写出孤儿分镜
 - set_storyboard：同批重复 (chapter, idx) 只落一条，镜号归一为 ≥1 整数
@@ -25,3 +31,11 @@
 - 换装兜底：LLM 阶段（renderDisabled）不渲染，推迟到「资产图」阶段执行
 - 停止：换装/年龄兜底循环不再逐镜继续出图（每个事件都是一次真提交）
 - freeComfy: POST /free 携带 unload_models + free_memory
+
+## 说明
+- 基线文件 `D02-56-r2-baseline/full-baseline17.log` 是**原始运行产物**（未编辑），
+  sha256 = 341205c3ce3ff199110bb65e4b667692ff19fe200ee0f187759fab8369bd5026。
+  它自身不记录 commit（TAP 输出里没有版本信息），因此本对照证明的是
+  「**同一批用例名在同一原因签名下失败**」，不是「同一 commit 下的同一次运行」。
+- 基线用例数 1315、当前 1394：差额来自此后新增的用例（含 R1/R2 与本轮补证），
+  不影响这 17 条逐条对照。

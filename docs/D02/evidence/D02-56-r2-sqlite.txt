@@ -1,21 +1,145 @@
-# D02-56-R2 · SQLite 证据调查专项（12 条，按数据来源标注）· 取证
-# 命令：IC_DATA_DIR=<tmp> node --test --test-force-exit tests/d02-56-r2-orphan-evidence.test.mjs
-# 退出码：0（12/12）
-# 标注：【正常】真实业务函数；【历史】正常路径留下的边界状态；【探针】人为构造的损坏/冲突数据
-
-ok 1 - R2-01【正常】deleteStoryShot 的 before 快照逐列等于删除前的真实行；失败则一起回滚
+TAP version 13
+# [INFO][2026-11-30T05:02:52.998Z] 数据库驱动：SQLite
+# [INFO][2026-11-30T05:02:53.039Z] 投影段归属变更 {"project":"0a397573-aadd-48fe-a978-daf74228ca2d","chapter":"b4e8486c-a85f-4c53-8d21-8af521317783","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"3e2ddd87-87fc-404c-b9c2-eb3fd1d99a68","segment_id":"seg_b286d5871d671eab83e153c91288bef2"}]}
+# [INFO][2026-11-30T05:02:53.039Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"0a397573-aadd-48fe-a978-daf74228ca2d"}
+# [INFO][2026-11-30T05:02:53.073Z] 投影段归属变更 {"project":"f99cbf76-845e-4f2e-bbf4-dbf3ea1fbf1f","chapter":"f600e28a-6c0d-488b-ab58-2b42f597bb5a","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"3687bd62-a13e-425a-9cb7-f9e85bfed6da","segment_id":"seg_891a414da1f1decb55f00f56a2bffd68"}]}
+# [INFO][2026-11-30T05:02:53.073Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"f99cbf76-845e-4f2e-bbf4-dbf3ea1fbf1f"}
+# [INFO][2026-11-30T05:02:53.108Z] 投影段归属变更 {"project":"5b0680a2-cf20-4d86-9090-c43960d39312","chapter":"5b67b40b-f363-4c66-8cba-10b4124640b9","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"121cd569-a1d3-4dbb-935a-8927a8d55cb3","segment_id":"seg_7c3ed95a1ee127620975a30a93816165"},{"story_shot_id":"5afbd092-2dd2-42df-89af-5873d32c2655","segment_id":"seg_3ce301efb06c50e59b0497900c36fde8"}]}
+# [INFO][2026-11-30T05:02:53.108Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"5b0680a2-cf20-4d86-9090-c43960d39312"}
+# [INFO][2026-11-30T05:02:53.117Z] 投影段归属变更 {"project":"5b0680a2-cf20-4d86-9090-c43960d39312","chapter":"5b67b40b-f363-4c66-8cba-10b4124640b9","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"0f1e7133-303e-4dab-b697-0447896877bc","segment_id":"seg_65629f19eee6ecb41b22949be45baa03"}]}
+# [INFO][2026-11-30T05:02:53.117Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":1,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"5b0680a2-cf20-4d86-9090-c43960d39312"}
+# [INFO][2026-11-30T05:02:53.145Z] 投影段归属变更 {"project":"0e00df16-afdf-49fd-84f9-4f2b9356a581","chapter":"a59e703d-1b1a-4acf-8d6b-94188c12c02c","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"eab74ab9-2a7c-4fd5-954c-6459aaa9e65d","segment_id":"seg_6b91cac24cdff572be36211985310728"}]}
+# [INFO][2026-11-30T05:02:53.145Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"0e00df16-afdf-49fd-84f9-4f2b9356a581"}
+# [INFO][2026-11-30T05:02:53.150Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":0,"updated":1,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":0,"cleared":0,"assetShots":1,"projectId":"0e00df16-afdf-49fd-84f9-4f2b9356a581"}
+# [INFO][2026-11-30T05:02:53.165Z] 投影段归属变更 {"project":"e2044385-ee4a-47eb-ae32-78ba815992ab","chapter":"a28a67ba-26a5-42ce-96da-2b1e14816ec0","scope":"scene","scene":"7869ee78-faa1-4a26-a64c-63588b3a08b1","shots":2,"sample":[{"story_shot_id":"b7352a0a-413e-4037-8d3f-c854d1cad473","segment_id":"seg_6fda32cf4e6a7ad1af2c38d5e34d984d"},{"story_shot_id":"1a0cfbff-e660-4725-9494-40b7e55b1d42","segment_id":"seg_cd6685a9cf0f40c74c4cef6d761f0fc9"}]}
+# [INFO][2026-11-30T05:02:53.166Z] 投影段归属变更 {"project":"e2044385-ee4a-47eb-ae32-78ba815992ab","chapter":"a28a67ba-26a5-42ce-96da-2b1e14816ec0","scope":"scene","scene":"7869ee78-faa1-4a26-a64c-63588b3a08b1","shots":1,"sample":[{"story_shot_id":"1a0cfbff-e660-4725-9494-40b7e55b1d42","segment_id":"seg_6fda32cf4e6a7ad1af2c38d5e34d984d"}]}
+# [INFO][2026-11-30T05:02:53.200Z] 投影段归属变更 {"project":"fb306304-27c5-4dd2-b9a2-b4480b42001a","chapter":"b2528d89-4256-4fa4-92fd-b1042f0fa06e","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"2a7596dc-55a7-4abb-b83c-1eb9a36d0db3","segment_id":"seg_72a59ade1326a4664f9ced788dca892c"}]}
+# [INFO][2026-11-30T05:02:53.200Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"fb306304-27c5-4dd2-b9a2-b4480b42001a"}
+# [INFO][2026-11-30T05:02:53.204Z] 投影段归属变更 {"project":"fb306304-27c5-4dd2-b9a2-b4480b42001a","chapter":"8c5579bf-f782-40c1-aff3-3d1aa70e3a28","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"f0cccd32-fc20-44e6-98d6-9d320d28a4da","segment_id":"seg_fc1d4be13dc29370dea9a5dd67526537"}]}
+# [INFO][2026-11-30T05:02:53.204Z] 结构化分镜章级投影 {"chapters":["第2章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"fb306304-27c5-4dd2-b9a2-b4480b42001a"}
+# [INFO][2026-11-30T05:02:53.237Z] 投影段归属变更 {"project":"2722bf46-f7cd-40c5-ae07-217ee34afd42","chapter":"aff1d2c8-f628-4ec3-8080-a51307548005","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"f7ac9d49-a6eb-484d-9b6f-db813bf7215c","segment_id":"seg_bc57dd8b3080d25ef1b1b3a311c8ae48"}]}
+# [INFO][2026-11-30T05:02:53.237Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"2722bf46-f7cd-40c5-ae07-217ee34afd42"}
+# [INFO][2026-11-30T05:02:53.243Z] 投影段归属变更 {"project":"2722bf46-f7cd-40c5-ae07-217ee34afd42","chapter":"aff1d2c8-f628-4ec3-8080-a51307548005","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"2ca045c7-e841-41f4-b100-279b74349477","segment_id":"seg_9702c3fe1a8775e1c855d79ba40a7cef"}]}
+# [INFO][2026-11-30T05:02:53.243Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":0,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"2722bf46-f7cd-40c5-ae07-217ee34afd42"}
+# [INFO][2026-11-30T05:02:53.273Z] 投影段归属变更 {"project":"0c6f3538-7155-4568-9711-a965ddec36bd","chapter":"f6a33951-44d6-4299-9754-6794fe3ac75e","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"15c2e1e0-0182-471b-856f-7f1ef3c19410","segment_id":"seg_859cb7e7b6d530d4b11f15f12ef06e4d"},{"story_shot_id":"035e0984-8f7b-43e0-b105-445574ea5921","segment_id":"seg_cb2fd0b42bff0e653b0148c0257a6659"}]}
+# [INFO][2026-11-30T05:02:53.273Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"0c6f3538-7155-4568-9711-a965ddec36bd"}
+# [INFO][2026-11-30T05:02:53.288Z] 投影段归属变更 {"project":"0c6f3538-7155-4568-9711-a965ddec36bd","chapter":"f6a33951-44d6-4299-9754-6794fe3ac75e","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"bf46c281-f1ce-4845-84d0-2eedefed26dd","segment_id":"seg_3882bb7b0281805e3dbdc6e4e933ae0e"}]}
+# [INFO][2026-11-30T05:02:53.288Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":1,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"0c6f3538-7155-4568-9711-a965ddec36bd"}
+# [INFO][2026-11-30T05:02:53.316Z] 投影段归属变更 {"project":"d862a08d-ca42-474b-9cf6-e5f84a276066","chapter":"301263a5-508f-4c95-a8da-ade717e9d693","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"141eb298-c732-4538-a9fa-bb35a8280814","segment_id":"seg_c184c8377882af75e3cba0b46bb607ec"},{"story_shot_id":"13c3734a-e4bc-450e-a5d5-6e0d089bbf01","segment_id":"seg_c6c80792be626a538b9ddd238a23e965"}]}
+# [INFO][2026-11-30T05:02:53.316Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"d862a08d-ca42-474b-9cf6-e5f84a276066"}
+# [INFO][2026-11-30T05:02:53.325Z] 投影段归属变更 {"project":"d862a08d-ca42-474b-9cf6-e5f84a276066","chapter":"301263a5-508f-4c95-a8da-ade717e9d693","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"c61baf9a-3d8c-4e2e-b1ca-f0f15408beb2","segment_id":"seg_bfed16db18b8f19fc1127b80c45ceb7d"}]}
+# [INFO][2026-11-30T05:02:53.325Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":1,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"d862a08d-ca42-474b-9cf6-e5f84a276066"}
+# [INFO][2026-11-30T05:02:53.356Z] 投影段归属变更 {"project":"b86f5c1d-08b8-4ad3-bec3-8aac19d041d4","chapter":"76d0b2b2-ec84-4a4c-8d70-b06e2bfcc32b","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"6d2e7684-6983-44e5-aced-dbb4fa51bef6","segment_id":"seg_f2221da54a9680d0a028acf30fd03dda"}]}
+# [INFO][2026-11-30T05:02:53.356Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"b86f5c1d-08b8-4ad3-bec3-8aac19d041d4"}
+# [INFO][2026-11-30T05:02:53.360Z] 投影段归属变更 {"project":"b86f5c1d-08b8-4ad3-bec3-8aac19d041d4","chapter":"e025efd9-9659-47e8-9cac-2fb914b85506","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"cd13ab19-204c-4b0d-8848-341db5144cf1","segment_id":"seg_3570a33d6a2849930adce384b5c8ae47"}]}
+# [INFO][2026-11-30T05:02:53.360Z] 结构化分镜章级投影 {"chapters":["第2章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"b86f5c1d-08b8-4ad3-bec3-8aac19d041d4"}
+# [INFO][2026-11-30T05:02:53.366Z] 投影段归属变更 {"project":"b86f5c1d-08b8-4ad3-bec3-8aac19d041d4","chapter":"e025efd9-9659-47e8-9cac-2fb914b85506","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"cadd39dd-c7fa-4af2-ab62-24ca6e1fa421","segment_id":"seg_f64ae180c3d9a7bce2d21af84ede6414"}]}
+# [INFO][2026-11-30T05:02:53.367Z] 结构化分镜章级投影 {"chapters":["第2章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":0,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"b86f5c1d-08b8-4ad3-bec3-8aac19d041d4"}
+# [INFO][2026-11-30T05:02:53.393Z] 投影段归属变更 {"project":"3cb4a903-7c1a-4115-b0fe-536eee1de77f","chapter":"bf693626-c148-4697-b363-71df1d9b79f0","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"a1577b58-b52a-4cd0-a441-59206d5cbdfb","segment_id":"seg_d5ca6f75d50641d96fe734a3a91b082d"},{"story_shot_id":"5fae8e38-22bd-41b4-986a-0e0b6a2f708e","segment_id":"seg_bfed8dd2552f3e3c5eda0481dce65966"}]}
+# [INFO][2026-11-30T05:02:53.393Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"3cb4a903-7c1a-4115-b0fe-536eee1de77f"}
+# [INFO][2026-11-30T05:02:53.399Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":0,"updated":1,"unchanged":0,"deleted":0,"blocked":1,"conflicts":0,"units":1,"leftovers":1,"leftover_reindexed":1,"added":0,"cleared":0,"assetShots":1,"projectId":"3cb4a903-7c1a-4115-b0fe-536eee1de77f"}
+# [INFO][2026-11-30T05:02:53.427Z] 投影段归属变更 {"project":"d7e730e5-00e2-4cd7-b1d9-bdf172046797","chapter":"2b8bfa8b-e3c4-4a9b-ac2f-af9055611557","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"3f7fa2b4-1e5d-4d3e-b6f9-f16c4349ad64","segment_id":"seg_945582bfe8ec2a6651bff6ed8e239075"},{"story_shot_id":"ce417287-95d5-44fc-8907-0920fc12d9f3","segment_id":"seg_3d53d2b24e08e19165ece8d1e4d3f0b7"}]}
+# [INFO][2026-11-30T05:02:53.427Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"d7e730e5-00e2-4cd7-b1d9-bdf172046797"}
+# [SNAPSHOT] sqlite-r2-11-before.json  bytes=23915  sha256=dbb6a79eaa61dfa977aafe115096887d7f741eb35eba3298e553b3263fcdbf92
+# [SNAPSHOT] sqlite-r2-11-after.json  bytes=25272  sha256=62b2b9e85cdf836cbd0ba27c99605ee43bd770dc87d6ba3fa86b15a7b33a55f9
+# [INFO][2026-11-30T05:02:53.479Z] 投影段归属变更 {"project":"e19a2fb1-7145-4c93-9aba-4f82f2e395c9","chapter":"826983ee-d8d2-41dc-9ac3-0fd797aaaaea","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"0ef86c84-dc0c-4088-bec5-39d1222470ad","segment_id":"seg_32fc1008b18ef876b4b5b073a70b70cc"}]}
+# [INFO][2026-11-30T05:02:53.479Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"e19a2fb1-7145-4c93-9aba-4f82f2e395c9"}
+# [SNAPSHOT] sqlite-r2-12-before.json  bytes=16942  sha256=4cc85055ed7be88f369e357cc15ad688e18800fa8501337325608a3c67e1df7a
+# [SNAPSHOT] sqlite-r2-12-after.json  bytes=17283  sha256=63a0b1e1dee6f35bed55ade1ceb49c2d57a9641963811516d764a8de48e304c8
+# [INFO][2026-11-30T05:02:53.515Z] 投影段归属变更 {"project":"e3811718-d547-4196-9eb4-ccdf9f398a1c","chapter":"8e907913-1f86-414c-9e4e-6886cb833bef","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"89cda650-b8a5-475e-bb67-8a15d1474cd0","segment_id":"seg_c8002b6856c735103337fdfb3bf13cd5"}]}
+# [INFO][2026-11-30T05:02:53.515Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"e3811718-d547-4196-9eb4-ccdf9f398a1c"}
+# (node:4088) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R2-01【正常】deleteStoryShot 的 before 快照逐列等于删除前的真实行；审计写入失败则删除与日志一起回滚
+ok 1 - R2-01【正常】deleteStoryShot 的 before 快照逐列等于删除前的真实行；审计写入失败则删除与日志一起回滚
+  ---
+  duration_ms: 77.8969
+  type: 'test'
+  ...
+# Subtest: R2-02【历史】改名 + 删镜留下的孤儿候选段：A2 只能证明"曾指向"，当前 clear 放行且不破坏数据
 ok 2 - R2-02【历史】改名 + 删镜留下的孤儿候选段：A2 只能证明"曾指向"，当前 clear 放行且不破坏数据
+  ---
+  duration_ms: 37.0526
+  type: 'test'
+  ...
+# Subtest: R2-03【正常】同段多日志都会带 chapter_id/segment_id，但"只改指针"的更新不产日志
 ok 3 - R2-03【正常】同段多日志都会带 chapter_id/segment_id，但"只改指针"的更新不产日志
+  ---
+  duration_ms: 34.1515
+  type: 'test'
+  ...
+# Subtest: R2-04【正常】投影把两镜合并成一段会改 story_shots.segment_id，但 change_logs 一条不增
 ok 4 - R2-04【正常】投影把两镜合并成一段会改 story_shots.segment_id，但 change_logs 一条不增
+  ---
+  duration_ms: 15.2093
+  type: 'test'
+  ...
+# Subtest: R2-05【探针】同一段被两章镜共享时，delete 日志不足以判定唯一归属
 ok 5 - R2-05【探针】同一段被两章镜共享时，delete 日志不足以判定唯一归属
+  ---
+  duration_ms: 41.5969
+  type: 'test'
+  ...
+# Subtest: R2-06【探针】库里直插的孤儿段（无 create 日志）无法证明归属，clear 放行且不破坏它
 ok 6 - R2-06【探针】库里直插的孤儿段（无 create 日志）无法证明归属，clear 放行且不破坏它
+  ---
+  duration_ms: 35.3038
+  type: 'test'
+  ...
+# Subtest: R2-07【探针】delete 日志被抹掉 segment_id 后，无法再证明归属，且系统行为不因此改变
 ok 7 - R2-07【探针】delete 日志被抹掉 segment_id 后，无法再证明归属，且系统行为不因此改变
+  ---
+  duration_ms: 44.1876
+  type: 'test'
+  ...
+# Subtest: R2-08【探针】删掉 A2 delete 日志后，孤儿段失去唯一证据；不得据此认定归属完整
 ok 8 - R2-08【探针】删掉 A2 delete 日志后，孤儿段失去唯一证据；不得据此认定归属完整
+  ---
+  duration_ms: 37.1013
+  type: 'test'
+  ...
+# Subtest: R2-09【正常】两章候选隔离：有候选的章被拒，另一章 clear 照常
 ok 9 - R2-09【正常】两章候选隔离：有候选的章被拒，另一章 clear 照常
+  ---
+  duration_ms: 41.8665
+  type: 'test'
+  ...
+# Subtest: R2-10【历史】孤儿段在投影里以 blocked 保留，章内 idx 仍唯一（既有语义不变）
 ok 10 - R2-10【历史】孤儿段在投影里以 blocked 保留，章内 idx 仍唯一（既有语义不变）
+  ---
+  duration_ms: 32.7246
+  type: 'test'
+  ...
+# Subtest: R2-11【正常】候选保护拒绝前后，全部持久化表与完整 change_logs 逐行无差异
 ok 11 - R2-11【正常】候选保护拒绝前后，全部持久化表与完整 change_logs 逐行无差异
+  ---
+  duration_ms: 40.9528
+  type: 'test'
+  ...
+# Subtest: R2-12【正常】legacy 删章照旧级联删候选；结构化删章遇候选仍拒绝
 ok 12 - R2-12【正常】legacy 删章照旧级联删候选；结构化删章遇候选仍拒绝
-# tests 12
-# pass 12
+  ---
+  duration_ms: 48.4612
+  type: 'test'
+  ...
+# Subtest: R2-13【机制探针】updateStoryShot 只改 segment_id 不产生 A2 内容日志（对照组改内容会产日志）
+ok 13 - R2-13【机制探针】updateStoryShot 只改 segment_id 不产生 A2 内容日志（对照组改内容会产日志）
+  ---
+  duration_ms: 28.7623
+  type: 'test'
+  ...
+# Subtest: R2-14【构造】520 条审计记录：分页（200/页）读全、无重复遗漏、内容与直读逐字段一致
+ok 14 - R2-14【构造】520 条审计记录：分页（200/页）读全、无重复遗漏、内容与直读逐字段一致
+  ---
+  duration_ms: 422.6853
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
 # fail 0
+# cancelled 0
 # skipped 0
+# todo 0
+# duration_ms 1307.7766

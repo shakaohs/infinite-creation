@@ -1,18 +1,24 @@
 # D02-56-R2 · 决定性证据：投影改段指针不产生任何 A2 日志（真跑探针）
-# 生成时间：2026-11-30 (CST)｜SQLite 隔离库｜命令：IC_DATA_DIR=<tmp> node probe-r2-evidence.mjs（临时脚本，不入库）
+# 生成时间：2026-11-30T05:02:50.260Z｜SQLite 隔离库 C:\Users\Administrator\AppData\Local\Temp/tmp.t2VttMFkqi
+# 命令：IC_DATA_DIR=<tmp> node scripts/verify/probe-d56-r2-evidence.mjs（脚本已在仓库内，可重跑）
 # 场景：2 镜各自成段 → 投影合并为 1 段（显式 units: [a,b]）
 
-PTR_BEFORE     : [{"shot_no":1,"segment_id":"seg_ecadda837041bf7d8bc40ad97c90ab3c"},{"shot_no":2,"segment_id":"seg_676d261be05d9d60ab74b2e50cf799e2"}]
+PTR_BEFORE     : [{"shot_no":1,"segment_id":"seg_a902294ee341a92344b5e0672a007808"},{"shot_no":2,"segment_id":"seg_75fe44a148a743ab7afcdb0666a4a054"}]
 LOGS_BEFORE    : total=7 read=7 complete=true sameTsGroups=0
-PTR_AFTER      : [{"shot_no":1,"segment_id":"seg_ecadda837041bf7d8bc40ad97c90ab3c"},{"shot_no":2,"segment_id":"seg_ecadda837041bf7d8bc40ad97c90ab3c"}]
+PTR_AFTER      : [{"shot_no":1,"segment_id":"seg_a902294ee341a92344b5e0672a007808"},{"shot_no":2,"segment_id":"seg_a902294ee341a92344b5e0672a007808"}]
 PTR_CHANGED    : true
 LOGS_AFTER     : total=7 read=7 complete=true sameTsGroups=0
 LOGS_DELTA     : 0 (指针变化对应的新增日志条数)
-PAGED_READ     : pages=1 rows=7 matchesDirect=true
-STORY_SHOT_LOGS: [{"entity":"story_shot","action":"create","ts":1796013714177},{"entity":"story_shot","action":"create","ts":1796013714178}]
+PAGED_READ     : pages=1 rows=7 duplicates=0 matchesDirect=true
+LOG_COVER      : {"missing":0,"extra":0,"fieldDiffs":0}
+STORY_SHOT_LOGS: [{"entity":"story_shot","action":"create","ts":1796014970250},{"entity":"story_shot","action":"create","ts":1796014970251}]
+TS_SAME_GROUPS : 无（本次运行没有出现相同 ts 的两条记录）
 
 ## 解读
-# ① PTR_CHANGED=true：第 2 镜的 story_shots.segment_id 从 seg_1730… 换成 seg_abfa…（真实变化）。
+# ① PTR_CHANGED=true：第 2 镜的 story_shots.segment_id 真的变了（合并后与第 1 镜同段）。
 # ② LOGS_DELTA=0：change_logs 一条都没多 —— 投影走裸 SQL（project-units.js:217）且该列是 VOLATILE。
-# ③ 全项目只有 2 条 story_shot 日志（两条 create），没有任何一条记录这次指针变化。
+# ③ 全项目只有 2 条 story_shot 日志（create/create），没有任何一条记录这次指针变化。
+# ④ sameTsGroups=0：本条证据**没有**出现相同 ts 的记录；相邻 ts 相差 1ms。同毫秒的可能性来自源码（ts=Date.now() 毫秒精度），不来自本次实测。
 # ⇒ 结论：靠 A2 审计无法完整还原某镜/某段曾经属于哪个章节，因为指针变化本身不留痕。
+
+PROBE-RESULT {"ok":true,"changed":true,"delta":0,"sameTsGroups":0}

@@ -1,0 +1,419 @@
+{
+  "schema": "d02-56-r2-snapshot/1",
+  "db": "sqlite",
+  "case": "R2-12",
+  "phase": "before",
+  "projectName": "D56R2-14",
+  "projectId": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+  "takenAt": 1796014973480,
+  "takenAtIso": "2026-11-30T05:02:53.480Z",
+  "readScope": {
+    "note": "以下为**按项目筛选**的读取口径，不是整个数据库的全部表；未被点到的表本轮不读取。",
+    "tables": {
+      "chapters": {
+        "filter": "project_id = ?",
+        "orderBy": "id",
+        "rowCount": 1
+      },
+      "story_shots": {
+        "filter": "project_id = ?",
+        "orderBy": "id",
+        "rowCount": 1
+      },
+      "shots": {
+        "filter": "project_id = ?",
+        "orderBy": "id",
+        "rowCount": 1
+      },
+      "shot_videos": {
+        "filter": "project_id = ?",
+        "orderBy": "id",
+        "rowCount": 1
+      },
+      "scene_states": {
+        "filter": "project_id = ?",
+        "orderBy": "id",
+        "rowCount": 1
+      },
+      "shot_assets": {
+        "filter": "shot_id IN (镜 id 集合)",
+        "orderBy": "shot_id, role, asset_id",
+        "rowCount": 1
+      },
+      "shot_blockings": {
+        "filter": "shot_id IN (镜 id 集合)",
+        "orderBy": "shot_id, character_id",
+        "rowCount": 0
+      },
+      "shot_actions": {
+        "filter": "shot_id IN (镜 id 集合)",
+        "orderBy": "id",
+        "rowCount": 0
+      },
+      "shot_states": {
+        "filter": "shot_id IN (镜 id 集合)",
+        "orderBy": "shot_id",
+        "rowCount": 0
+      }
+    },
+    "childShotIds": {
+      "source": "调用方传入（操作前后镜 id 并集）",
+      "ids": [
+        "0ef86c84-dc0c-4088-bec5-39d1222470ad"
+      ]
+    },
+    "changeLogs": {
+      "filter": "project_id = ?",
+      "orderBy": "ts ASC, id ASC",
+      "total": 8
+    }
+  },
+  "tables": {
+    "chapters": {
+      "filter": "project_id = ?",
+      "orderBy": "id",
+      "rowCount": 1,
+      "rows": [
+        {
+          "id": "826983ee-d8d2-41dc-9ac3-0fd797aaaaea",
+          "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+          "title": "第1章",
+          "novel": "",
+          "script": "",
+          "seq": 1,
+          "volume": 1,
+          "outline": "",
+          "status": "pending",
+          "music_path": "",
+          "music_prompt": "",
+          "music_prompt_used": "",
+          "created_at": 1796014973454,
+          "updated_at": 1796014973454
+        }
+      ]
+    },
+    "story_shots": {
+      "filter": "project_id = ?",
+      "orderBy": "id",
+      "rowCount": 1,
+      "rows": [
+        {
+          "id": "0ef86c84-dc0c-4088-bec5-39d1222470ad",
+          "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+          "chapter_id": "826983ee-d8d2-41dc-9ac3-0fd797aaaaea",
+          "scene_key": "S01",
+          "scene_id": "32d19eb1-dc47-40c4-ab85-25a1fe992896",
+          "shot_no": 1,
+          "global_no": 1,
+          "beat_key": "",
+          "prev_shot_id": "",
+          "purpose": "advance",
+          "dramatic_value": 0,
+          "info_delta": "",
+          "dialogue_function": "",
+          "is_insert": 0,
+          "visual_content": "镜1",
+          "composition": "",
+          "lighting": "",
+          "shot_size": "",
+          "cam_direction": "",
+          "cam_height": "",
+          "cam_roll_deg": 0,
+          "cam_pos": null,
+          "cam_target": "",
+          "cam_distance_m": null,
+          "lens_mm": 0,
+          "fov_deg": null,
+          "movement": "static",
+          "movement_amp": "none",
+          "cam_path": "[]",
+          "composition_rule": "",
+          "cam_note": "中景，正面平视",
+          "dialogue": "",
+          "speakers": "[]",
+          "narration": "",
+          "sfx": "",
+          "music_cue": "",
+          "voice_ids": "[]",
+          "story_duration": 4,
+          "time_slices": "[]",
+          "speed_ramp": "none",
+          "is_cut_point": 1,
+          "time_jump": 0,
+          "spec_version": 2,
+          "spec_source": "ai",
+          "fill_confidence": 0,
+          "qc_status": "",
+          "created_at": 1796014973478,
+          "updated_at": 1796014973478,
+          "segment_id": "seg_32fc1008b18ef876b4b5b073a70b70cc",
+          "scene_uid": "fe163c64-2f11-4bfa-be2c-6ee13323cfe7"
+        }
+      ]
+    },
+    "shots": {
+      "filter": "project_id = ?",
+      "orderBy": "id",
+      "rowCount": 1,
+      "rows": [
+        {
+          "id": "seg_32fc1008b18ef876b4b5b073a70b70cc",
+          "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+          "idx": 1,
+          "chapter": "第1章",
+          "scene_name": "S01",
+          "camera": "中景，正面平视",
+          "visual": "镜1",
+          "dialogue": "",
+          "narration": "",
+          "sub_shots": "",
+          "blocking": "",
+          "prompt_id": "",
+          "duration": 4,
+          "character_ids": "[\"d9c27399-60dc-48ff-8b62-9ecd37ac090d\"]",
+          "scene_ids": "[]",
+          "prop_ids": "[]",
+          "costume_ids": "[]",
+          "age_ids": "[]",
+          "audio_ids": "[]",
+          "refs": "[]",
+          "resolution": "480P",
+          "aspect_ratio": "16:9",
+          "mode": "",
+          "video_prompt": "",
+          "video_prompt_used": "",
+          "video_path": "",
+          "first_frame_path": "",
+          "last_frame_path": "",
+          "reference_image_path": "",
+          "seed": 0,
+          "status": "pending",
+          "error": "",
+          "parent_shot_id": "",
+          "created_at": 1796014973478,
+          "updated_at": 1796014973478
+        }
+      ]
+    },
+    "shot_videos": {
+      "filter": "project_id = ?",
+      "orderBy": "id",
+      "rowCount": 1,
+      "rows": [
+        {
+          "id": "c-d56r2-11",
+          "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+          "shot_id": "seg_32fc1008b18ef876b4b5b073a70b70cc",
+          "idx": 0,
+          "video_path": "/cand-c-d56r2-11.mp4",
+          "seed": 7,
+          "selected": 1,
+          "created_at": 1,
+          "updated_at": 1,
+          "input_hash": ""
+        }
+      ]
+    },
+    "scene_states": {
+      "filter": "project_id = ?",
+      "orderBy": "id",
+      "rowCount": 1,
+      "rows": [
+        {
+          "id": "fe163c64-2f11-4bfa-be2c-6ee13323cfe7",
+          "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+          "scene_key": "S01",
+          "scene_id": "32d19eb1-dc47-40c4-ab85-25a1fe992896",
+          "coord_system": "{}",
+          "fixtures": "[]",
+          "entries": "{}",
+          "axis_lock": "{}",
+          "power_geometry": "{}",
+          "crowd_switch": "",
+          "time_of_day": "",
+          "state_rev": 1,
+          "created_at": 1796014973460,
+          "updated_at": 1796014973460
+        }
+      ]
+    },
+    "shot_assets": {
+      "filter": "shot_id IN (镜 id 集合)",
+      "orderBy": "shot_id, role, asset_id",
+      "rowCount": 1,
+      "rows": [
+        {
+          "shot_id": "0ef86c84-dc0c-4088-bec5-39d1222470ad",
+          "asset_id": "d9c27399-60dc-48ff-8b62-9ecd37ac090d",
+          "role": "character",
+          "order_no": 1,
+          "variant_of": ""
+        }
+      ]
+    },
+    "shot_blockings": {
+      "filter": "shot_id IN (镜 id 集合)",
+      "orderBy": "shot_id, character_id",
+      "rowCount": 0,
+      "rows": []
+    },
+    "shot_actions": {
+      "filter": "shot_id IN (镜 id 集合)",
+      "orderBy": "id",
+      "rowCount": 0,
+      "rows": []
+    },
+    "shot_states": {
+      "filter": "shot_id IN (镜 id 集合)",
+      "orderBy": "shot_id",
+      "rowCount": 0,
+      "rows": []
+    }
+  },
+  "logs": {
+    "orderBy": "ts ASC, id ASC",
+    "total": 8,
+    "read": 8,
+    "complete": true,
+    "sameTsGroups": 1,
+    "sameTsSamples": [
+      {
+        "ts": 1796014973478,
+        "count": 2,
+        "ids": [
+          "6d560c72-eb48-4cee-9f4f-9aff95a50e75",
+          "bc9bb247-19a3-4895-b064-f747d7295528"
+        ]
+      }
+    ],
+    "rows": [
+      {
+        "id": "4841b385-a909-4c37-8f80-7249de38535a",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "",
+        "ts": 1796014973455,
+        "source": "internal",
+        "entity": "project",
+        "entity_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "action": "create",
+        "before": null,
+        "after": "{\"id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"name\":\"D56R2-14\",\"type\":\"agent\",\"novel\":\"\",\"idea\":\"\",\"style\":\"\",\"video_resolution\":\"480P\",\"video_aspect_ratio\":\"16:9\",\"video_width\":0,\"video_height\":0,\"image_resolution\":\"1K\",\"video_model\":\"h3\",\"seam\":\"auto\",\"target_duration\":0,\"context\":\"{}\",\"status\":\"idle\",\"enable_bgm\":1,\"enable_subtitles\":0,\"auto_script\":1,\"structured_spec\":0,\"created_at\":1796014973454,\"updated_at\":1796014973454}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{}"
+      },
+      {
+        "id": "fa670a0f-a0b9-4af9-be0d-1e29939c2f8c",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "",
+        "ts": 1796014973456,
+        "source": "internal",
+        "entity": "chapter",
+        "entity_id": "826983ee-d8d2-41dc-9ac3-0fd797aaaaea",
+        "action": "create",
+        "before": null,
+        "after": "{\"id\":\"826983ee-d8d2-41dc-9ac3-0fd797aaaaea\",\"project_id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"title\":\"第1章\",\"novel\":\"\",\"script\":\"\",\"seq\":1,\"volume\":1,\"outline\":\"\",\"status\":\"pending\",\"music_path\":\"\",\"music_prompt\":\"\",\"music_prompt_used\":\"\",\"created_at\":1796014973454,\"updated_at\":1796014973454}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{}"
+      },
+      {
+        "id": "1043c847-3c95-4933-aeea-51b2ad2af815",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "",
+        "ts": 1796014973457,
+        "source": "internal",
+        "entity": "project",
+        "entity_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "action": "update",
+        "before": "{\"id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"name\":\"D56R2-14\",\"type\":\"agent\",\"novel\":\"\",\"idea\":\"\",\"style\":\"\",\"video_resolution\":\"480P\",\"video_aspect_ratio\":\"16:9\",\"video_width\":0,\"video_height\":0,\"image_resolution\":\"1K\",\"video_model\":\"h3\",\"seam\":\"auto\",\"target_duration\":0,\"context\":\"{}\",\"status\":\"idle\",\"enable_bgm\":1,\"enable_subtitles\":0,\"auto_script\":1,\"structured_spec\":0,\"created_at\":1796014973454,\"updated_at\":1796014973454}",
+        "after": "{\"id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"name\":\"D56R2-14\",\"type\":\"agent\",\"novel\":\"\",\"idea\":\"\",\"style\":\"\",\"video_resolution\":\"480P\",\"video_aspect_ratio\":\"16:9\",\"video_width\":0,\"video_height\":0,\"image_resolution\":\"1K\",\"video_model\":\"h3\",\"seam\":\"auto\",\"target_duration\":0,\"context\":\"{}\",\"status\":\"idle\",\"enable_bgm\":1,\"enable_subtitles\":0,\"auto_script\":1,\"structured_spec\":1,\"created_at\":1796014973454,\"updated_at\":1796014973457}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{\"field\":\"structured_spec\",\"from\":0,\"to\":1}"
+      },
+      {
+        "id": "6cbd9057-ea41-443b-ad57-1beb867f9368",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "",
+        "ts": 1796014973459,
+        "source": "internal",
+        "entity": "asset",
+        "entity_id": "32d19eb1-dc47-40c4-ab85-25a1fe992896",
+        "action": "create",
+        "before": null,
+        "after": "{\"id\":\"32d19eb1-dc47-40c4-ab85-25a1fe992896\",\"project_id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"category\":\"scene\",\"name\":\"病房-8269-14\",\"parent_id\":\"\",\"description\":\"\",\"voice_desc\":\"\",\"voice_desc_used\":\"\",\"prompt\":\"\",\"prompt_used\":\"\",\"prompt_locked\":0,\"lyrics\":\"\",\"max_duration\":0,\"negative_prompt\":\"\",\"voice_ref\":\"\",\"image_path\":\"\",\"audio_path\":\"\",\"video_path\":\"\",\"source\":\"none\",\"consistency_key\":\"\",\"versions\":\"[]\",\"params\":\"{}\",\"status\":\"pending\",\"error\":\"\",\"created_at\":1796014973458,\"updated_at\":1796014973458}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{}"
+      },
+      {
+        "id": "98e73af6-aabb-4f4d-844a-1b5e7d49f3ac",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "",
+        "ts": 1796014973460,
+        "source": "internal",
+        "entity": "scene_state",
+        "entity_id": "fe163c64-2f11-4bfa-be2c-6ee13323cfe7",
+        "action": "create",
+        "before": null,
+        "after": "{\"id\":\"fe163c64-2f11-4bfa-be2c-6ee13323cfe7\",\"project_id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"scene_key\":\"S01\",\"scene_id\":\"32d19eb1-dc47-40c4-ab85-25a1fe992896\",\"coord_system\":\"{}\",\"fixtures\":\"[]\",\"entries\":\"{}\",\"axis_lock\":\"{}\",\"power_geometry\":\"{}\",\"crowd_switch\":\"\",\"time_of_day\":\"\",\"state_rev\":1,\"created_at\":1796014973460,\"updated_at\":1796014973460}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{\"origin\":\"scene-state\"}"
+      },
+      {
+        "id": "89e5c027-4e4f-4785-9b8b-6d72b11fa428",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "",
+        "ts": 1796014973462,
+        "source": "internal",
+        "entity": "asset",
+        "entity_id": "d9c27399-60dc-48ff-8b62-9ecd37ac090d",
+        "action": "create",
+        "before": null,
+        "after": "{\"id\":\"d9c27399-60dc-48ff-8b62-9ecd37ac090d\",\"project_id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"category\":\"character\",\"name\":\"主角-14\",\"parent_id\":\"\",\"description\":\"\",\"voice_desc\":\"\",\"voice_desc_used\":\"\",\"prompt\":\"\",\"prompt_used\":\"\",\"prompt_locked\":0,\"lyrics\":\"\",\"max_duration\":0,\"negative_prompt\":\"\",\"voice_ref\":\"\",\"image_path\":\"\",\"audio_path\":\"\",\"video_path\":\"\",\"source\":\"none\",\"consistency_key\":\"\",\"versions\":\"[]\",\"params\":\"{}\",\"status\":\"pending\",\"error\":\"\",\"created_at\":1796014973461,\"updated_at\":1796014973461}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{}"
+      },
+      {
+        "id": "6d560c72-eb48-4cee-9f4f-9aff95a50e75",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "d4f9c392-4f73-41a9-9423-ab9f930ddbab",
+        "ts": 1796014973478,
+        "source": "agent:set_storyboard",
+        "entity": "shot_asset",
+        "entity_id": "[\"0ef86c84-dc0c-4088-bec5-39d1222470ad\",\"character\",\"d9c27399-60dc-48ff-8b62-9ecd37ac090d\"]",
+        "action": "create",
+        "before": null,
+        "after": "{\"shot_id\":\"0ef86c84-dc0c-4088-bec5-39d1222470ad\",\"asset_id\":\"d9c27399-60dc-48ff-8b62-9ecd37ac090d\",\"role\":\"character\",\"order_no\":1,\"variant_of\":\"\"}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{\"origin\":\"writeShotAssets\",\"roles\":[\"character\"]}"
+      },
+      {
+        "id": "bc9bb247-19a3-4895-b064-f747d7295528",
+        "project_id": "e19a2fb1-7145-4c93-9aba-4f82f2e395c9",
+        "batch_id": "d4f9c392-4f73-41a9-9423-ab9f930ddbab",
+        "ts": 1796014973478,
+        "source": "agent:set_storyboard",
+        "entity": "story_shot",
+        "entity_id": "0ef86c84-dc0c-4088-bec5-39d1222470ad",
+        "action": "create",
+        "before": null,
+        "after": "{\"id\":\"0ef86c84-dc0c-4088-bec5-39d1222470ad\",\"project_id\":\"e19a2fb1-7145-4c93-9aba-4f82f2e395c9\",\"chapter_id\":\"826983ee-d8d2-41dc-9ac3-0fd797aaaaea\",\"scene_key\":\"S01\",\"scene_id\":\"32d19eb1-dc47-40c4-ab85-25a1fe992896\",\"shot_no\":1,\"global_no\":1,\"beat_key\":\"\",\"prev_shot_id\":\"\",\"purpose\":\"advance\",\"dramatic_value\":0,\"info_delta\":\"\",\"dialogue_function\":\"\",\"is_insert\":0,\"visual_content\":\"镜1\",\"composition\":\"\",\"lighting\":\"\",\"shot_size\":\"\",\"cam_direction\":\"\",\"cam_height\":\"\",\"cam_roll_deg\":0,\"cam_pos\":null,\"cam_target\":\"\",\"cam_distance_m\":null,\"lens_mm\":0,\"fov_deg\":null,\"movement\":\"static\",\"movement_amp\":\"none\",\"cam_path\":\"[]\",\"composition_rule\":\"\",\"cam_note\":\"中景，正面平视\",\"dialogue\":\"\",\"speakers\":\"[]\",\"narration\":\"\",\"sfx\":\"\",\"music_cue\":\"\",\"voice_ids\":\"[]\",\"story_duration\":4,\"time_slices\":\"[]\",\"speed_ramp\":\"none\",\"is_cut_point\":1,\"time_jump\":0,\"spec_version\":2,\"spec_source\":\"ai\",\"fill_confidence\":0,\"qc_status\":\"\",\"created_at\":1796014973478,\"updated_at\":1796014973478,\"segment_id\":\"\",\"scene_uid\":\"fe163c64-2f11-4bfa-be2c-6ee13323cfe7\"}",
+        "revert_of": "",
+        "reverted_by": "",
+        "meta": "{\"origin\":\"insertStoryShot\",\"segment_id\":\"\"}"
+      }
+    ]
+  },
+  "integrity": {
+    "digest": "f642ed0e3fb0658b37a6117d33a9d3af",
+    "logsComplete": true,
+    "tablesRead": 9,
+    "rowsTotal": 6
+  },
+  "comparison": null
+}

@@ -1,14 +1,20 @@
 #!/usr/bin/env node
-// D02-56-R2 · PostgreSQL 专项：孤儿段候选的「历史归属证据」调查
+// D02-56-R2-B1 · PostgreSQL 专项：孤儿段候选的「历史归属证据」调查
 //
 //   PGR2-01 delete before 快照逐列等于删除前真实行（A2 证据保真度）
+//           + B1-01：DELETE 成功之后让 A2 审计 INSERT 失败 ⇒ 整笔回滚（镜恢复、日志零变化）
 //   PGR2-02 改名 + 删镜后的孤儿候选段：现状放行，段与候选不被破坏（缺口实测）
 //   PGR2-03 投影合并两段会改 segment_id，但 change_logs 一条不增（决定性：日志不完整）
 //   PGR2-04 同一段被两章镜共享：delete 日志不足以判定唯一归属（冲突探针）
 //   PGR2-05 无任何日志的孤儿段：不得推断归属，clear 放行且不破坏它（损坏探针）
-//   PGR2-06 候选保护拒绝前后：全表 + 完整 change_logs 逐行无差异
+//   PGR2-06 候选保护拒绝前后：全表 + 完整 change_logs 逐行无差异（并落 before/after 原始快照）
 //   PGR2-07 两章候选隔离
-//   PGR2-08 结构化删章遇候选：拒绝且零变化（R1/D53 语义回归）
+//   PGR2-08 结构化删章遇候选：拒绝且零变化（R1/D53 语义回归，并落 before/after 原始快照）
+//   PGR2-09 纯指针 update：updateStoryShot 只改 segment_id 不产生 A2 内容日志（机制探针）
+//   PGR2-10 change_logs 超过 500 条：分页读全且逐字段与直读一致（构造）
+//
+// 数据来源标注（B1-07）：孤儿段由真实业务路径形成（set_storyboard / deleteStoryShot / 改名），
+// **候选一律由测试辅助 addCandidate() 直插 shot_videos**，不是视频生成流程产出。
 //
 // 安全前置：只连 infinite_creation_test（库名不符 exit 2）。
 // 快照逻辑与 SQLite 侧共用 `tests/helpers/project-snapshot.mjs`（同一份实现，避免两套口径）。
@@ -39,16 +45,28 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 const core = await import('../../lib/core/index.js');
 const { createToolRuntime, runTool } = await import('../../lib/agent/tools.js');
-const { deleteStoryShot, insertStoryShot } = await import('../../lib/core/render/global-no.js');
+const { deleteStoryShot, insertStoryShot, updateStoryShot } = await import('../../lib/core/render/global-no.js');
 const { projectSceneUnits } = await import('../../lib/core/render/project-units.js');
 // Windows 下 import() 必须用 file:// URL（直接给 D:////... 会报 ERR_UNSUPPORTED_ESM_URL_SCHEME）
-const { snapshotProject, pageAllLogs, diffSnapshots } = await import(
+const { snapshotProject, pageAllLogs, compareLogCovers, diffSnapshots, writeSnapshotDocument } = await import(
   pathToFileURL(path.join(ROOT, 'tests', 'helpers', 'project-snapshot.mjs')).href
+);
+const { installAuditInsertFault } = await import(
+  pathToFileURL(path.join(ROOT, 'tests', 'helpers', 'fault-inject.mjs')).href
 );
 const { getDb, Projects, Chapters, Assets, setStructuredSpec, upsertSceneStates, listChanges, assertNoRenderCandidates } = core;
 
 const db = getDb();
 let seq = 0;
+
+const SNAP_DIR = process.env.IC_D56R2_SNAPSHOT_DIR || '';
+const emitSnap = (name, snap, meta) => {
+  if (!SNAP_DIR) return null;
+  const out = writeSnapshotDocument(SNAP_DIR, name, snap, { db: 'postgres', ...meta });
+  log(`[SNAPSHOT] ${name}  bytes=${out.bytes}  sha256=${out.sha256}`);
+  return out;
+};
+
 const H3_REFS = ['00-framework-adapter.md', 'pipeline.md', 'camera-four-axis-h3.md', 'h3-shot-grammar.md',
   'spatial-anchor-and-hold.md', 'dialogue-density.md', 'checklist.md', 'h3-constraints-qc.md'];
 function ctxOf(projectId) {
@@ -103,13 +121,19 @@ const shotLogRows = (pid, shotId) => db.prepare(
 function snap(pid, shotIds) {
   const s = snapshotProject(db, pid, { shotIds });
   const paged = pageAllLogs(listChanges, pid, 200);
-  if (paged.rows !== s.logs.total) throw new Error(`分页读取不全：paged=${paged.rows} total=${s.logs.total}`);
+  const cover = compareLogCovers(paged, s.logs.rows);
   if (!s.logs.complete) throw new Error(`直读不全：read=${s.logs.rows.length} total=${s.logs.total}`);
-  s.logs.paged = paged;
+  if (paged.count !== s.logs.total) throw new Error(`分页读取不全：paged=${paged.count} total=${s.logs.total}`);
+  if (!cover.ok) throw new Error(`分页内容与直读不一致：${JSON.stringify({ missing: cover.missing, extra: cover.extra, duplicates: cover.duplicates, fieldDiffs: cover.fieldDiffs })}`);
+  s.logs.paged = { pages: paged.pages, pageSize: paged.pageSize, count: paged.count, duplicates: paged.duplicates, cover };
   return s;
 }
+function nextMs(prev) {
+  const t0 = Date.now();
+  while (Date.now() <= Number(prev) && Date.now() - t0 < 100) { /* spin */ }
+}
 
-// ── 01 A2 delete before 保真 ────────────────────────────────────────────
+// ── 01 A2 delete before 保真 + 审计写入失败整笔回滚 ──────────────────────
 try {
   const { p, chapters: [ch] } = mk();
   const ctx = ctxOf(p.id);
@@ -119,12 +143,39 @@ try {
   const del = shotLogRows(p.id, row.id).find((l) => l.action === 'delete');
   const { created_at, updated_at, ...beforeNoTs } = del.before;
   const { created_at: c0, updated_at: u0, ...rowNoTs } = row;
-  const ok = JSON.stringify(beforeNoTs) === JSON.stringify(rowNoTs)
+  const fidelity = JSON.stringify(beforeNoTs) === JSON.stringify(rowNoTs)
     && del.before.chapter_id === ch.id && del.before.segment_id === row.segment_id;
-  record('PGR2-01', 'delete before 逐列等于删除前真实行（含 chapter_id / segment_id）', ok,
-    `chapter=${del.before.chapter_id === ch.id} seg=${del.before.segment_id === row.segment_id}`);
+
+  // B1-01：DELETE 成功 → 审计 INSERT 失败 → 回滚
+  const { p: p2, chapters: [ch2] } = mk();
+  const ctx2 = ctxOf(p2.id);
+  await writeShots(ctx2, ch2.title, [shotOf(1)]);
+  const row2 = ssRows(p2.id)[0];
+  const vid2 = addCandidate(p2.id, row2.segment_id);
+  const ids2 = ssIds(p2.id);
+  const before2 = snap(p2.id, ids2);
+  const logsBefore2 = shotLogRows(p2.id, row2.id).length;
+
+  const fault = installAuditInsertFault(db, { entity: 'story_shot', action: 'delete', entityId: row2.id });
+  let err = null;
+  try { deleteStoryShot(row2.id); } catch (e) { err = e; } finally { fault.restore(); }
+
+  const still = db.prepare('SELECT * FROM story_shots WHERE id = ?').get(row2.id);
+  const sameRow = !!still && JSON.stringify(still) === JSON.stringify(row2);
+  const after2 = snap(p2.id, ids2);
+  const d2 = diffSnapshots(before2, after2);
+  const candKept = db.prepare('SELECT shot_id FROM shot_videos WHERE id = ?').get(vid2)?.shot_id === row2.segment_id;
+  const rollbackOk = !!err && err.code === 'INJECTED_AUDIT_INSERT_FAILURE'
+    && fault.state.injected === true && fault.state.injectedAction === 'delete'
+    && fault.state.deleteApplied === 1 && sameRow
+    && shotLogRows(p2.id, row2.id).length === logsBefore2
+    && d2.equal === true && candKept;
+
+  record('PGR2-01', 'delete before 逐列保真 + 审计 INSERT 失败后整笔回滚（镜恢复/日志零变化）',
+    fidelity && rollbackOk,
+    `fidelity=${fidelity} injected=${fault.state.injected} delChanges=${fault.state.deleteApplied} sameRow=${sameRow} logs=${logsBefore2}->${shotLogRows(p2.id, row2.id).length} diffEqual=${d2.equal} cand=${candKept} err=${err && err.code}`);
 } catch (e) {
-  record('PGR2-01', 'delete before 保真', false, `${e.code || ''} ${e.message}`);
+  record('PGR2-01', 'delete before 保真 + 审计失败回滚', false, `${e.code || ''} ${e.message}`);
 }
 
 // ── 02 改名 + 孤儿候选段：现状放行，数据不被破坏 ────────────────────────
@@ -223,7 +274,7 @@ try {
   record('PGR2-05', '无日志孤儿段', false, `${e.code || ''} ${e.message}`);
 }
 
-// ── 06 拒绝前后：全表 + 完整日志零差异 ─────────────────────────────────
+// ── 06 拒绝前后：全表 + 完整日志零差异（并落原始快照）──────────────────
 try {
   const { p, chapters: [ch] } = mk();
   const ctx = ctxOf(p.id);
@@ -232,14 +283,23 @@ try {
   Chapters.update(ch.id, { title: '改名后的第1章' });
   const ids = ssIds(p.id);
   const before = snap(p.id, ids);
+  emitSnap('pg-r2-11-before.json', before, { case: 'R2-11', phase: 'before', projectName: p.name });
   let err = null;
   try { await writeShots(ctx, '改名后的第1章', [shotOf(1, { visual: '重写' })], { clear: true }); } catch (e) { err = e; }
   const after = snap(p.id, ids);
   const d = diffSnapshots(before, after);
   const detail = Object.entries(d.tables).filter(([, v]) => v.added.length || v.removed.length || v.changed.length)
     .map(([t, v]) => `${t}:+${v.added.length}/-${v.removed.length}/~${v.changed.length}`).join(' ');
+  emitSnap('pg-r2-11-after.json', after, {
+    case: 'R2-11', phase: 'after', projectName: p.name,
+    comparison: {
+      equal: d.equal,
+      tables: Object.fromEntries(Object.entries(d.tables).map(([t, v]) => [t, { added: v.added.length, removed: v.removed.length, changed: v.changed.length }])),
+      logs: d.logs,
+    },
+  });
   record('PGR2-06', '候选保护拒绝前后：全表与完整 change_logs 逐行无差异', !!err && err.code === 'CHAPTER_HAS_RENDER_CANDIDATES' && d.equal,
-    `err=${err && err.code} logs=${before.logs.total}->${after.logs.total} diff=${detail || '(无)'}`);
+    `err=${err && err.code} logs=${before.logs.total}->${after.logs.total} diff=${detail || '(无)'} paged=${before.logs.paged.count}/${before.logs.paged.pages}页`);
 } catch (e) {
   record('PGR2-06', '拒绝前后零差异', false, `${e.code || ''} ${e.message}`);
 }
@@ -263,7 +323,7 @@ try {
   record('PGR2-07', '两章隔离', false, `${e.code || ''} ${e.message}`);
 }
 
-// ── 08 结构化删章遇候选：拒绝且零变化 ─────────────────────────────────
+// ── 08 结构化删章遇候选：拒绝且零变化（并落原始快照）────────────────────
 try {
   const { p, chapters: [ch] } = mk();
   const ctx = ctxOf(p.id);
@@ -271,13 +331,78 @@ try {
   addCandidate(p.id, allSegs(p.id)[0].id);
   const ids = ssIds(p.id);
   const before = snap(p.id, ids);
+  emitSnap('pg-r2-12-before.json', before, { case: 'R2-12', phase: 'before', projectName: p.name });
   let err = null;
   try { Chapters.remove(ch.id); } catch (e) { err = e; }
-  const d = diffSnapshots(before, snap(p.id, ids));
+  const after = snap(p.id, ids);
+  const d = diffSnapshots(before, after);
+  emitSnap('pg-r2-12-after.json', after, {
+    case: 'R2-12', phase: 'after', projectName: p.name,
+    comparison: { equal: d.equal, logs: d.logs },
+  });
   record('PGR2-08', '结构化删章遇候选：CHAPTER_HAS_RENDER_CANDIDATES 且全表零变化', !!err && err.code === 'CHAPTER_HAS_RENDER_CANDIDATES' && d.equal,
     `err=${err && err.code} equal=${d.equal}`);
 } catch (e) {
   record('PGR2-08', '结构化删章遇候选', false, `${e.code || ''} ${e.message}`);
+}
+
+// ── 09 纯指针 update：updateStoryShot 不产 A2 内容日志（机制探针）─────────
+try {
+  const { p, chapters: [ch] } = mk();
+  const ctx = ctxOf(p.id);
+  await writeShots(ctx, ch.title, [shotOf(1)]);
+  const row = ssRows(p.id)[0];
+  const logsBefore = shotLogRows(p.id, row.id).length;
+  const updBefore = Number(db.prepare("SELECT COUNT(*) AS n FROM change_logs WHERE project_id = ? AND entity = 'story_shot' AND action = 'update'").get(p.id).n);
+
+  const synth = 'seg_synthetic_pointer_pg_' + Date.now();
+  nextMs(row.updated_at);
+  const r1 = updateStoryShot(row.id, { segment_id: synth });
+  const cur = db.prepare('SELECT * FROM story_shots WHERE id = ?').get(row.id);
+  const logsAfter = shotLogRows(p.id, row.id).length;
+  const updAfter = Number(db.prepare("SELECT COUNT(*) AS n FROM change_logs WHERE project_id = ? AND entity = 'story_shot' AND action = 'update'").get(p.id).n);
+
+  // 对照组：改内容必须产日志
+  nextMs(cur.updated_at);
+  updateStoryShot(row.id, { visual_content: '改内容' });
+  const logsControl = shotLogRows(p.id, row.id).length;
+
+  const ok = r1.changed === true && cur.segment_id === synth
+    && Number(cur.updated_at) > Number(row.updated_at)
+    && logsAfter === logsBefore && updAfter === updBefore
+    && logsControl === logsBefore + 1;
+  record('PGR2-09', '纯指针 update 不产 A2 日志（对照组改内容产 1 条）', ok,
+    `ptr=${cur.segment_id === synth} logs=${logsBefore}->${logsAfter} upd=${updBefore}->${updAfter} control=${logsControl}`);
+} catch (e) {
+  record('PGR2-09', '纯指针 update', false, `${e.code || ''} ${e.message}`);
+}
+
+// ── 10 change_logs 超过 500 条：分页读全且逐字段一致（构造）───────────────
+try {
+  const { p } = mk();
+  const preCount = Number(db.prepare('SELECT COUNT(*) AS n FROM change_logs WHERE project_id = ?').get(p.id).n);
+  const base = Date.now() - 1_000_000;
+  const tag = 'pg-r2-14-' + Date.now();
+  const ins = db.prepare('INSERT INTO change_logs (id,project_id,batch_id,ts,source,entity,entity_id,action,before,after,revert_of,reverted_by,meta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  for (let i = 0; i < 520; i += 1) {
+    ins.run(
+      tag + '-' + String(i).padStart(4, '0'), p.id, 'batch-r2-14', base + i, 'internal',
+      'story_shot', 'ss-r2-14-' + i, 'update',
+      JSON.stringify({ n: i, nested: { b: 1, a: [2, 3] } }),
+      JSON.stringify({ n: i, nested: { a: [2, 3], b: 1 } }),
+      '', '', JSON.stringify({ origin: 'R2-14' }),
+    );
+  }
+  const total = Number(db.prepare('SELECT COUNT(*) AS n FROM change_logs WHERE project_id = ?').get(p.id).n);
+  const paged = pageAllLogs(listChanges, p.id, 200);
+  const direct = db.prepare('SELECT * FROM change_logs WHERE project_id = ? ORDER BY ts ASC, id ASC').all(p.id);
+  const cover = compareLogCovers(paged, direct);
+  const ok = total === preCount + 520 && paged.pages > 1 && paged.count === total
+    && paged.duplicates === 0 && cover.ok === true;
+  record('PGR2-10', 'change_logs 超过 500 条：分页读全、无重复遗漏、逐字段与直读一致', ok,
+    `total=${total} pre=${preCount} pages=${paged.pages} count=${paged.count} missing=${cover.missing.length} extra=${cover.extra.length} fieldDiffs=${cover.fieldDiffs.length}`);
+} catch (e) {
+  record('PGR2-10', '分页完整性（>500）', false, `${e.code || ''} ${e.message}`);
 }
 
 const pass = results.filter((r) => r.ok).length;

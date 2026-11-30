@@ -1,21 +1,223 @@
-# D02-56-R2 · PostgreSQL 既有专项回归（D56 / D56-R1 / D55-R1 / D55 / D54-R1 / D54 / D53 / 投影 / 锁）· 取证
-# 本轮零生产代码改动（仅新增测试与证据），所有专项应为回归通过
+# D02-56-R2-B1 · PostgreSQL 既有专项回归（同一轮实跑）
+# date: 2026-11-30 13:00:05
+# db: infinite_creation_test @127.0.0.1:55433
+
+=== D56 (tst-d56-pg) ===
+[INFO][2026-11-30T05:00:05.800Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T05:00:05.880Z] 投影段归属变更 {"project":"86a0404a-847a-422e-a3a7-438930e48e83","chapter":"bb60e8a9-a5d4-453b-b459-a6740cd25e7d","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"3405997a-ee15-4d6d-8b15-7aabdbe08ad0","segment_id":"seg_459626f0ccb8050da2bd21512a13fad8"},{"story_shot_id":"f7bd6ca7-bc7c-40e5-aa3a-a6882f29cf11","segment_id":"seg_ef59b7d34521acb7aaba80de33a435f5"}]}
+[INFO][2026-11-30T05:00:05.880Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"86a0404a-847a-422e-a3a7-438930e48e83"}
+PASS  PGD56-01  单章 Agent 写入并投影：三表一致、映射正确、shot 审计 0  shots=2 segs=2 idx=1,2 shotLogs=0
+[INFO][2026-11-30T05:00:05.932Z] 投影段归属变更 {"project":"2c080eb4-f217-4dcc-aab1-f7d89acd740b","chapter":"aad42222-3c68-4716-b806-4cc6204c9c9e","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"b6b98ece-8aac-4044-b089-177fdf8bba74","segment_id":"seg_25bd502dd7c14b87e52b53f33f13f6d7"}]}
+[INFO][2026-11-30T05:00:05.932Z] 投影段归属变更 {"project":"2c080eb4-f217-4dcc-aab1-f7d89acd740b","chapter":"473251ba-4e37-4db4-b1fe-397a0f513c87","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"26e9eb79-93d2-41c5-a2dc-da1915b90c90","segment_id":"seg_e2458cae807388d7033eb67450fbb1c0"}]}
+[INFO][2026-11-30T05:00:05.932Z] 结构化分镜章级投影 {"chapters":["第1章","第2章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"2c080eb4-f217-4dcc-aab1-f7d89acd740b"}
+PASS  PGD56-02  两章同批：两章都投影，章节间不串  ch1=1(一章镜) ch2=1(二章镜)
+[INFO][2026-11-30T05:00:05.970Z] 投影段归属变更 {"project":"f3f30f57-0532-4ffa-a382-69b9bbac4c08","chapter":"d1ab6463-113c-4089-bcdf-802a2da0d86b","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"3e5c8a0f-c7a9-4e57-817c-5c91a78eee6d","segment_id":"seg_318c8b0f3c992915b8f75baf859d8794"}]}
+[INFO][2026-11-30T05:00:05.970Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"f3f30f57-0532-4ffa-a382-69b9bbac4c08"}
+PASS  PGD56-03  A3 与投影同事务：绑定成功时建段；资产非法时镜/绑定/段/审计一起回滚  bind=character/prop err=ASSET_NOT_FOUND ss=1/1 seg=1/1
+PASS  PGD56-04  第二章投影失败（未分场镜）⇒ 第一章镜/绑定/段/审计一并回滚  err=CHAPTER_HAS_UNSCOPED_SHOTS ss=1/1 ch1seg=0 logs=10/10
+[INFO][2026-11-30T05:00:06.058Z] 投影段归属变更 {"project":"ff72d729-2cca-404b-ac9c-a2ac0f68fa02","chapter":"5359e7cd-69ac-4650-97e8-063d0e76e0d7","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"906d06bb-4623-44c9-b05e-237777045099","segment_id":"seg_3688a23deea4767401c0a911e3e061a7"}]}
+[INFO][2026-11-30T05:00:06.059Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"ff72d729-2cca-404b-ac9c-a2ac0f68fa02"}
+PASS  PGD56-05  clear 遇候选 ⇒ CHAPTER_HAS_RENDER_CANDIDATES 且零写入  err=CHAPTER_HAS_RENDER_CANDIDATES ss=1 seg=1 logs=9/9
+(node:33004) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PGD56-06  同项目两进程并发 Agent 写入：镜号 1..4 不重号、段 4 条、idx 唯一  childA=true childB=true shot_no=1,2,3,4 idx=1,2,3,4
+[INFO][2026-11-30T05:00:06.871Z] 投影段归属变更 {"project":"89d80700-40d4-43b2-9fa0-6759e5a9ee83","chapter":"9122f719-716f-4694-ad47-c64c0b499f59","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"60570610-786d-4a1c-9a86-9d062483fd7c","segment_id":"seg_b2c737e527b93f34fdbfad78a44b6f3b"},{"story_shot_id":"6755ba27-b719-430f-90e3-264d97d8f251","segment_id":"seg_56f546b10dcd81278298d71797ce7bd6"}]}
+[INFO][2026-11-30T05:00:06.871Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"89d80700-40d4-43b2-9fa0-6759e5a9ee83"}
+[INFO][2026-11-30T05:00:06.887Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":0,"updated":2,"unchanged":2,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":0,"cleared":0,"assetShots":2,"projectId":"89d80700-40d4-43b2-9fa0-6759e5a9ee83"}
+PASS  PGD56-07  重复请求幂等：镜/段身份与审计条数不变  out=true logs=11/11
+[INFO][2026-11-30T05:00:06.943Z] 投影段归属变更 {"project":"f181c78a-75c5-4463-bb28-dadb67d6ca0a","chapter":"e8b3fb01-c6de-43a9-a8a0-b0d856e051f5","scope":"chapter","scenes":2,"shots":3,"sample":[{"story_shot_id":"6a7deda6-2ff4-41cd-9206-bf4f8f351799","segment_id":"seg_5077bac51c9abf5ed8a241474e376109"},{"story_shot_id":"8309d6a9-7da5-40a3-8466-37e5eb7495df","segment_id":"seg_3632382f61bede71ad304b2bce46d819"},{"story_shot_id":"8f1c7616-0ac3-4f77-af29-7b363a598bf5","segment_id":"seg_5080821f1a9856083848559a174a36af"}]}
+[INFO][2026-11-30T05:00:06.943Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":3,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":3,"leftovers":0,"leftover_reindexed":0,"added":3,"cleared":0,"assetShots":3,"projectId":"f181c78a-75c5-4463-bb28-dadb67d6ca0a"}
+PASS  PGD56-08  多场次章内 idx 唯一且段序 === 镜序  idx=1,2,3 visual=一,二,三
 
 D56-PG-RESULT {"total":8,"pass":8,"fail":0,"ok":true}
-D56_EXIT=0
-D56-R1-PG-RESULT {"total":5,"pass":5,"fail":0,"ok":true}
-D56R1_EXIT=0
-D55-R1-PG-RESULT 10/10 PASS
-D55R1_EXIT=0
-D55-PG-RESULT 8/8 PASS
-D55_EXIT=0
-D54R1_EXIT=0
-D54_EXIT=0
-D53_EXIT=0
-PROJ_EXIT=0
-LOCK_EXIT=0
-SUMMARIES: D56R2=0 D56=0 D56R1=0 D55R1=0 D55=0 D54R1=0 D54=0 D53=0 PROJ=0 LOCK=0
+EXIT(D56)=0
 
-## 投影 / 锁 汇总字段
-投影: "total":13,"pass":13,"fail":0,"ok":true
-项目锁: "total":19,"pass":19,"fail":0,"ok":true
+=== D56-R1 (tst-d56-r1-pg) ===
+[INFO][2026-11-30T05:00:07.556Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T05:00:07.649Z] 投影段归属变更 {"project":"a60525d2-f65a-49a0-9164-2f2c58885fa8","chapter":"6c328779-ebf8-4ef0-bd58-e535fc18a9ed","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"0a23f683-9bee-4a9a-b3d2-47dc1bf0119f","segment_id":"seg_029fbef477f6fae7dd1abb384c27930d"},{"story_shot_id":"7ff6323f-7f9d-405a-bfb9-b443ff4ffc73","segment_id":"seg_b86e5fbd5b2e9ac58d73706e86b43692"}]}
+[INFO][2026-11-30T05:00:07.649Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"a60525d2-f65a-49a0-9164-2f2c58885fa8"}
+PASS  PGR1-01  改名后 clear 遇候选 ⇒ 拒绝，镜/段/候选/资产/审计全不变  staleTitles=["第1章","第1章"] err=CHAPTER_HAS_RENDER_CANDIDATES matched=chapter_id ss=2 segs=2 logs=11/11 cand=1
+[INFO][2026-11-30T05:00:07.727Z] 投影段归属变更 {"project":"f5ca01c7-f720-4667-99cb-9309e161e4ae","chapter":"b68d7154-c4bd-45a9-8901-d8346f21cf1f","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"9b7ddbf7-a0b4-4019-8168-bab8df0d6c95","segment_id":"seg_58f39fac3d7c36d5ac57567439337e2c"},{"story_shot_id":"07e883b6-97d0-4ec5-b1dd-0ecdddacbfe4","segment_id":"seg_14dd0bd0128811772a60439fa12130bd"}]}
+[INFO][2026-11-30T05:00:07.727Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"f5ca01c7-f720-4667-99cb-9309e161e4ae"}
+[INFO][2026-11-30T05:00:07.754Z] 投影段归属变更 {"project":"f5ca01c7-f720-4667-99cb-9309e161e4ae","chapter":"b68d7154-c4bd-45a9-8901-d8346f21cf1f","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"2abc87b1-9322-46aa-8bc2-ba3e146cda8e","segment_id":"seg_e15c247bfd5f551baa804a7a0788b23a"}]}
+[INFO][2026-11-30T05:00:07.754Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":2,"blocked":0,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":2,"assetShots":1,"projectId":"f5ca01c7-f720-4667-99cb-9309e161e4ae"}
+PASS  PGR1-02  改名后无候选 ⇒ clear 正常执行、投影建段、新段写新标题  segs=1 chapter=改名后的第1章 idx=1
+[INFO][2026-11-30T05:00:07.803Z] 投影段归属变更 {"project":"7e7b454e-98dc-4810-b54f-b00f4ab70957","chapter":"fb835140-e418-4049-922a-538f0da90883","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"7d2a99ca-16f6-4d06-a9c4-2c77f72db0e6","segment_id":"seg_5f1da8856f4391855956e814e468e063"}]}
+[INFO][2026-11-30T05:00:07.803Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"7e7b454e-98dc-4810-b54f-b00f4ab70957"}
+[INFO][2026-11-30T05:00:07.820Z] 投影段归属变更 {"project":"7e7b454e-98dc-4810-b54f-b00f4ab70957","chapter":"b58b1731-fe37-4936-9e65-c13e3b5ecf33","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"33874a91-de01-4734-ac4e-97401a9995a2","segment_id":"seg_8ab36b4734aba489ac2425135aa60061"}]}
+[INFO][2026-11-30T05:00:07.820Z] 结构化分镜章级投影 {"chapters":["第2章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"7e7b454e-98dc-4810-b54f-b00f4ab70957"}
+[INFO][2026-11-30T05:00:07.838Z] 投影段归属变更 {"project":"7e7b454e-98dc-4810-b54f-b00f4ab70957","chapter":"fb835140-e418-4049-922a-538f0da90883","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"988cc88b-58ef-4266-bc37-7e6d86156541","segment_id":"seg_fd09613cda59fa61195a18aac9573dd9"}]}
+[INFO][2026-11-30T05:00:07.838Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":0,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"7e7b454e-98dc-4810-b54f-b00f4ab70957"}
+PASS  PGR1-03  两章对照：有候选的章不牵连另一章，自身 clear 仍被拒  ch1ok=true ch2intact=true err=CHAPTER_HAS_RENDER_CANDIDATES
+[INFO][2026-11-30T05:00:07.881Z] 投影段归属变更 {"project":"3c859246-692a-449f-bce6-38c69c8d8d60","chapter":"dbd811ec-bd01-4aa7-bdc1-9cf1bca4ebdb","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"9989862b-225b-489a-96b7-5c714307bba6","segment_id":"seg_25a1a54d1a8010b425155eb3e8cb409f"}]}
+[INFO][2026-11-30T05:00:07.881Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"3c859246-692a-449f-bce6-38c69c8d8d60"}
+PASS  PGR1-04  未改名 clear 遇候选仍拒绝（D56 原有行为回归）  err=CHAPTER_HAS_RENDER_CANDIDATES
+[INFO][2026-11-30T05:00:07.937Z] 投影段归属变更 {"project":"a9278bab-de94-4c2f-8ede-b8d12a1203d1","chapter":"8b1ba707-6123-42ad-8db8-8eea269c8993","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"c7bab3a5-6b6c-4614-bc34-f447b1121ca8","segment_id":"seg_94746d26f8c44f044185ffafaf4adfd6"},{"story_shot_id":"8a6e5902-96fa-419a-8658-51f9c4fa203b","segment_id":"seg_de492aebce1c37087cab432114afdfaf"}]}
+[INFO][2026-11-30T05:00:07.937Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"a9278bab-de94-4c2f-8ede-b8d12a1203d1"}
+[INFO][2026-11-30T05:00:07.962Z] 投影段归属变更 {"project":"a9278bab-de94-4c2f-8ede-b8d12a1203d1","chapter":"8b1ba707-6123-42ad-8db8-8eea269c8993","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"8c20b318-b338-4f15-8504-47a1034a87a0","segment_id":"seg_08d34862ddb4d98511b45febd0da9cd2"}]}
+[INFO][2026-11-30T05:00:07.962Z] 结构化分镜章级投影 {"chapters":["改名后的第1章"],"created":1,"updated":0,"unchanged":0,"deleted":1,"blocked":1,"conflicts":1,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":1,"assetShots":1,"projectId":"a9278bab-de94-4c2f-8ede-b8d12a1203d1"}
+PASS  PGR1-05  0 归属遗留段（改名后）：clear 不删它、候选原样、投影报 blocked  owners=0 kept=true candHost=true
+
+D56-R1-PG-RESULT {"total":5,"pass":5,"fail":0,"ok":true}
+EXIT(D56-R1)=0
+
+=== D55-R1 (tst-d55-r1-pg) ===
+[INFO][2026-11-30T05:00:08.465Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T05:00:08.525Z] 投影段归属变更 {"project":"4605313f-5674-4ff8-b3f1-e7b648d283b0","chapter":"d6e9ec4d-ae65-47a3-a967-269eadce03c3","scope":"chapter","scenes":2,"shots":4,"sample":[{"story_shot_id":"ss-4605313f-5674-4ff8-b3f1-e7b648d283b0-d6e9ec4d-ae65-47a3-a967-269eadce03c3-1","segment_id":"seg_0652feebc7e6b170ab2c76a0eb74d4e1"},{"story_shot_id":"ss-4605313f-5674-4ff8-b3f1-e7b648d283b0-d6e9ec4d-ae65-47a3-a967-269eadce03c3-2","segment_id":"seg_5ec6e43b29cb4306dc096c8b04e7f50a"},{"story_shot_id":"ss-4605313f-5674-4ff8-b3f1-e7b648d283b0-d6e9ec4d-ae65-47a3-a967-269eadce03c3-3","segment_id":"seg_a468ac2da3efd57fe97beca904710b6d"},{"story_shot_id":"ss-4605313f-5674-4ff8-b3f1-e7b648d283b0-d6e9ec4d-ae65-47a3-a967-269eadce03c3-4","segment_id":"seg_2c9fd977cf26a775a12f20625c066999"}]}
+PASS  PGR1-01  正常多场次：段序连续且等于叙事顺序  idx=1/2/3/4 segs=甲/乙/丙/丁
+[INFO][2026-11-30T05:00:08.549Z] 投影段归属变更 {"project":"462e499c-6691-4283-a9a5-daff11b442f8","chapter":"de49eeb0-662a-4026-a63d-e880f7d32a0e","scope":"chapter","scenes":2,"shots":4,"sample":[{"story_shot_id":"ss-462e499c-6691-4283-a9a5-daff11b442f8-de49eeb0-662a-4026-a63d-e880f7d32a0e-1","segment_id":"seg_a22613f977a13a4477e2dc60b7131a87"},{"story_shot_id":"ss-462e499c-6691-4283-a9a5-daff11b442f8-de49eeb0-662a-4026-a63d-e880f7d32a0e-2","segment_id":"seg_5ca75c91c2352ff80035c62c4672d8b6"},{"story_shot_id":"ss-462e499c-6691-4283-a9a5-daff11b442f8-de49eeb0-662a-4026-a63d-e880f7d32a0e-3","segment_id":"seg_aea1de316e86cf85f8e9fb284112c939"},{"story_shot_id":"ss-462e499c-6691-4283-a9a5-daff11b442f8-de49eeb0-662a-4026-a63d-e880f7d32a0e-4","segment_id":"seg_1dbbfd94a82c4da29fadaff2f0917270"}]}
+PASS  PGR1-02  清空首场次：遗留段保留并排末尾，章内 idx 唯一  idx=1/2/3/4 leftovers=2 reindexed=2
+[INFO][2026-11-30T05:00:08.587Z] 投影段归属变更 {"project":"81c6c7ed-b808-4f7c-bfa0-06aaf7d14c37","chapter":"245c8489-0f8e-478f-b2e2-1958926a30a4","scope":"chapter","scenes":3,"shots":4,"sample":[{"story_shot_id":"ss-81c6c7ed-b808-4f7c-bfa0-06aaf7d14c37-245c8489-0f8e-478f-b2e2-1958926a30a4-1","segment_id":"seg_c339a3ab4ed3657e9c9d85cba8a8dc3e"},{"story_shot_id":"ss-81c6c7ed-b808-4f7c-bfa0-06aaf7d14c37-245c8489-0f8e-478f-b2e2-1958926a30a4-2","segment_id":"seg_5141203ddf149e782533181a042bb7a9"},{"story_shot_id":"ss-81c6c7ed-b808-4f7c-bfa0-06aaf7d14c37-245c8489-0f8e-478f-b2e2-1958926a30a4-3","segment_id":"seg_4b8647617ffe916f90acaf6c0c46b14c"},{"story_shot_id":"ss-81c6c7ed-b808-4f7c-bfa0-06aaf7d14c37-245c8489-0f8e-478f-b2e2-1958926a30a4-4","segment_id":"seg_d51e27dce7c990709b92e61eca236593"}]}
+PASS  PGR1-03  清空中间场次：S03 不与 S02 旧段撞号  idx=1/2/3/4 segs=甲/丁/乙/丙
+[INFO][2026-11-30T05:00:08.616Z] 投影段归属变更 {"project":"43782e02-adc7-4a4a-9315-ce61e065c3b0","chapter":"f866ec7a-4b50-460f-9e0e-640e8525b7c7","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"ss-43782e02-adc7-4a4a-9315-ce61e065c3b0-f866ec7a-4b50-460f-9e0e-640e8525b7c7-1","segment_id":"seg_c0bb697e2d702ae44079ee4a9a1863dd"},{"story_shot_id":"ss-43782e02-adc7-4a4a-9315-ce61e065c3b0-f866ec7a-4b50-460f-9e0e-640e8525b7c7-2","segment_id":"seg_bfb2a05620e190cb61385380dc1d7f00"}]}
+PASS  PGR1-04  有候选的遗留段：候选逐列不变、段 id 不变、只调 idx  idx=1/2 oldIdx=2 candSame=true
+[INFO][2026-11-30T05:00:08.645Z] 投影段归属变更 {"project":"7c669074-eb70-42c1-a29a-acab347351b9","chapter":"c166a1ad-b00c-4a79-9173-80dd4c6a5ca5","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"ss-7c669074-eb70-42c1-a29a-acab347351b9-c166a1ad-b00c-4a79-9173-80dd4c6a5ca5-1","segment_id":"seg_ec49e60eff965be237ed05850d8d77b2"},{"story_shot_id":"ss-7c669074-eb70-42c1-a29a-acab347351b9-c166a1ad-b00c-4a79-9173-80dd4c6a5ca5-2","segment_id":"seg_ed5ff4db5ebc245143a1e87de9287023"}]}
+PASS  PGR1-05  无候选的遗留段：保留（既有边界）但让出独占 idx  idx=1/2 deleted=0
+[INFO][2026-11-30T05:00:08.671Z] 投影段归属变更 {"project":"f06b8222-6ce2-4242-a142-54267dab5017","chapter":"de0d4553-654a-42b8-9c9e-924b28f9bab8","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"ss-f06b8222-6ce2-4242-a142-54267dab5017-de0d4553-654a-42b8-9c9e-924b28f9bab8-1","segment_id":"seg_b24a8e3e3f4e3759b9906946b98fbbb6"},{"story_shot_id":"ss-f06b8222-6ce2-4242-a142-54267dab5017-de0d4553-654a-42b8-9c9e-924b28f9bab8-2","segment_id":"seg_3c172e1cefb38c10f1d7cab1ffdf0ab2"}]}
+[INFO][2026-11-30T05:00:08.688Z] 投影段归属变更 {"project":"f06b8222-6ce2-4242-a142-54267dab5017","chapter":"de0d4553-654a-42b8-9c9e-924b28f9bab8","scope":"chapter","scenes":2,"shots":1,"sample":[{"story_shot_id":"ss-f06b8222-6ce2-4242-a142-54267dab5017-de0d4553-654a-42b8-9c9e-924b28f9bab8-3","segment_id":"seg_c73fc6238be9d5d7d64bb4eef4e6c093"}]}
+PASS  PGR1-06  场次恢复：不复用有候选的历史身份、旧段不被覆盖、再投幂等  idx=1/2/3 newSeg!=old=true conflicts=1 r2.updated=0
+[INFO][2026-11-30T05:00:08.717Z] 投影段归属变更 {"project":"b7e14ac9-3494-441b-a69a-327b29840eed","chapter":"947f51bb-21c5-45cf-9956-f73f6f277edf","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"ss-b7e14ac9-3494-441b-a69a-327b29840eed-947f51bb-21c5-45cf-9956-f73f6f277edf-1","segment_id":"seg_a070f2cee3a5f5ce86df604979cc0384"},{"story_shot_id":"ss-b7e14ac9-3494-441b-a69a-327b29840eed-947f51bb-21c5-45cf-9956-f73f6f277edf-2","segment_id":"seg_2c704b41f404950ddc6e40672df34479"}]}
+PASS  PGR1-07  重复投影：idx 不漂移、无无意义审计  updated=0 reindexed=0 logsSame=true
+[INFO][2026-11-30T05:00:08.757Z] 投影段归属变更 {"project":"a3fe872f-904c-4e64-96dc-fcb77806541f","chapter":"c2e5323e-44a4-43eb-bcb1-d81e82fd739d","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"ss-a3fe872f-904c-4e64-96dc-fcb77806541f-c2e5323e-44a4-43eb-bcb1-d81e82fd739d-1","segment_id":"seg_8dde01f52e9650ff15487cfc92113c10"},{"story_shot_id":"ss-a3fe872f-904c-4e64-96dc-fcb77806541f-c2e5323e-44a4-43eb-bcb1-d81e82fd739d-2","segment_id":"seg_7a8a5bb53ff9e844f0a70c6ea4ad9819"}]}
+[INFO][2026-11-30T05:00:08.762Z] 投影段归属变更 {"project":"a3fe872f-904c-4e64-96dc-fcb77806541f","chapter":"86277b70-5917-4d0f-aa60-377f3d352837","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"ss-g2-1-a3fe872f-904c-4e64-96dc-fcb77806541f","segment_id":"seg_9065f8c288d626538234d200cd271e50"}]}
+PASS  PGR1-08  多章节隔离：另一章段序与内容一字不动  ch1=1/2 ch2=1
+[INFO][2026-11-30T05:00:08.779Z] 投影段归属变更 {"project":"3e30d12c-1ea4-4e2e-8298-265c98905e84","chapter":"ee88ebb2-bb10-4fb5-9a60-9d18e7b2245c","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"ss-3e30d12c-1ea4-4e2e-8298-265c98905e84-ee88ebb2-bb10-4fb5-9a60-9d18e7b2245c-1","segment_id":"seg_2c1e670391a61295c43875fb75b349db"}]}
+PASS  PGR1-09  候选保护回归：有候选段内容变化 ⇒ CONFLICT，段不改写  code=UNIT_SEGMENT_CANDIDATE_CONFLICT
+PASS  PGR1-10  投影中途失败 ⇒ 整章回滚（段与审计均无部分写入）  err=injected failure on 2nd insert inserts=2 segs 0->0 logs 7->7
+
+D55-R1-PG-RESULT 10/10 PASS
+EXIT(D55-R1)=0
+
+=== D55 (tst-d55-pg) ===
+[INFO][2026-11-30T05:00:09.298Z] 数据库驱动：PostgreSQL
+PASS  PG55-01  xlsx → HTTP → 镜/绑定/段全链路一致  status=200 written=2 binds=4 segs=2
+PASS  PG55-02  CSV + 多章节：各章独立投影、互不串章  ch1=2 ch2=1 segs=3
+[INFO][2026-11-30T05:00:13.422Z] 投影段归属变更 {"project":"0d1df2ea-d2ba-4f64-a4b8-e653510e9a8f","chapter":"ada99dc3-49a5-4268-8620-a997c2f30ba8","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"09727cb5-4bb5-45f9-a338-2924bb43b0c9","segment_id":"seg_7c22a165ccea738898994420b59c7ffd"}]}
+PASS  PG55-03  A3 按 role 增量：未提交保留 / 提交替换 / 空数组清空 / 跨项目整批拒绝  char=true prop=true clearVoice=true cross=ASSET_NOT_IN_PROJECT
+[INFO][2026-11-30T05:00:13.481Z] 投影段归属变更 {"project":"95b648b2-5bb2-4032-8366-b6f85f648dd7","chapter":"80f35294-7cf4-4bcc-8c58-2ad98807a75d","scope":"chapter","scenes":2,"shots":4,"sample":[{"story_shot_id":"b1923f12-0198-4340-bf7f-9341acf29507","segment_id":"seg_863888a485545cb93a85ed8d4c6b7d29"},{"story_shot_id":"ac21a042-67f3-4aa0-a4fc-a7e52d870212","segment_id":"seg_9dd8e50bf31c351a7e2477aa2e236f20"},{"story_shot_id":"caa6f13d-abe6-4e26-8f7c-2c3cc528fad0","segment_id":"seg_eeb368845f4809d879b2d832e2b9bd01"},{"story_shot_id":"cd736b21-ba41-48a0-a040-272be90773d7","segment_id":"seg_c7dab968da3bdee229d69a4e23ac74e7"}]}
+PASS  PG55-04  投影顺序 = 镜序 = 行序，两个场次各成段  segs=甲/乙/丙/丁 scenes=S01,S02
+[INFO][2026-11-30T05:00:13.498Z] 投影段归属变更 {"project":"42a47bfd-a667-4de0-882e-2c042b03df43","chapter":"a889e688-68ef-4cf1-9568-be2ca216b273","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"a20a08bb-2819-4492-b392-dc78c0a7a2fc","segment_id":"seg_ca503745769bcf35b68b0cc02b2f6120"}]}
+PASS  PG55-05  候选保护：有候选的段内容变化 ⇒ CONFLICT，候选与段零改写  code=UNIT_SEGMENT_CANDIDATE_CONFLICT candShot=true segVisual=甲
+[INFO][2026-11-30T05:00:13.530Z] 投影段归属变更 {"project":"0be91765-7654-41fc-b2bb-e6d8ab5919c9","chapter":"52780424-c549-46a4-ab8a-3b9a7bdd83c2","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"889b8bc4-4b39-4363-ad25-7c3029b2d1fd","segment_id":"seg_6fcbf44f9bbfb7779c077f2be25e7de3"},{"story_shot_id":"7a408e4c-4b47-40c1-b08b-a6bdef90add5","segment_id":"seg_5e7bff0bce063b555aed05c62eb70778"}]}
+(node:40812) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PG55-06  投影先持锁 ⇒ 删章等待，之后级联清空（无孤儿）  waited=1042ms child=0 shots=0 segs=0
+[INFO][2026-11-30T05:00:15.286Z] 投影段归属变更 {"project":"64c82ebb-3e15-4730-a16b-ac303a272fce","chapter":"5185e49d-3018-4b6b-bff5-671905545b26","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"a3bab311-1ea1-446c-a3cd-8e9a55602137","segment_id":"seg_39a889d74466fdae067c826f4db6794d"}]}
+PASS  PG55-07  删章先持锁 ⇒ 投影等待并在锁内重新判断（CHAPTER_NOT_FOUND，不建段）  waited=1008ms err=CHAPTER_NOT_FOUND segs=0
+PASS  PG55-08  导入失败整批回滚：新建资产与审计一并撤销  code=IMPORT_SCENE_BASELINE_MISSING assets 2->2 logs 6->6
+
+D55-PG-RESULT 8/8 PASS
+EXIT(D55)=0
+
+=== D54-R1 (tst-d54-r1-pg) ===
+[INFO][2026-11-30T05:00:17.528Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T05:00:17.591Z] 投影段归属变更 {"project":"a889194f-c810-46e0-8c1d-8b0300127bac","chapter":"cb36fcb0-09b4-41c7-b589-57566ea91fef","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"961b4b3d-d4c1-45d7-a940-9726701c9224","segment_id":"seg_0ad95375725cd14cfddce6e7acdb1bd6"},{"story_shot_id":"a0df8334-3d94-41a2-9b8c-dcbf7e0e494b","segment_id":"seg_28cc9f3c40ba043f9352dd7ff34993b6"}]}
+[INFO][2026-11-30T05:00:17.610Z] 投影段归属变更 {"project":"a889194f-c810-46e0-8c1d-8b0300127bac","chapter":"cb36fcb0-09b4-41c7-b589-57566ea91fef","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"3490b2aa-4c94-4202-afb0-8abeb0dd3d5c","segment_id":"seg_2022bc6090a324cd1a4608c4d60f8216"},{"story_shot_id":"cf56366b-8c6c-4bcc-8312-b7ad0cc8b885","segment_id":"seg_bd70e53a60a76987e33420342660f2a6"}]}
+PASS  PGR1-01  非单调镜号（5、4）⇒ 1,2,5,6 且段序 = 表格行序  shot_no=1/2/5/6 segs=垫一/垫二/甲/乙 renum=[{"row":2,"from":4,"to":6}]
+(node:41772) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PGR1-02  同项目并发追加（两进程）⇒ 镜号 1..4 无重复无错序  A=0 B=0 shot_no=1/2/3/4 segIdx=1/2/3/4
+PASS  PGR1-03  活任务期间结构化追加 ⇒ 409 且零写入（无镜/无段/无审计）  status=409 code=CHAPTER_HAS_ACTIVE_JOB rows=0 logs 5->5
+PASS  PGR1-04  活任务期间 dry-run ⇒ 200 且零写入  status=200 dryRun=true rows=0
+PASS  PGR1-05  模式查询（GET）：结构化=追加+不合并，legacy=替换+合并  on={"replace":false,"mergeSegments":false} off={"replace":true,"mergeSegments":true}
+
+D54-R1-PG-RESULT 5/5 PASS
+EXIT(D54-R1)=0
+
+=== D54 (tst-d54-pg) ===
+[INFO][2026-11-30T05:00:24.015Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T05:00:24.101Z] 投影段归属变更 {"project":"277f002f-d781-42f3-813c-149700c28982","chapter":"3874b162-e3bc-4b34-8920-f9d2f0047c3d","scope":"chapter","scenes":1,"shots":3,"sample":[{"story_shot_id":"c3270c33-3002-48b6-9f84-4d826ddc9b49","segment_id":"seg_eb04aab7c3f70ed2ba54e35af165d608"},{"story_shot_id":"5d426077-7e9f-4483-9166-9b6379c90af9","segment_id":"seg_8ba889975d515180895959aedb818401"},{"story_shot_id":"7a4d37a7-6f1d-4543-afc9-264a31cf8f04","segment_id":"seg_3f6b9822e0bb6f548ab234b40eb2bb7e"}]}
+PASS  PG54-01  结构化导入 3 镜：镜号/场次身份/六类绑定/投影段一致  rows=3 binds=10 segs=3 voices=1
+[INFO][2026-11-30T05:00:24.124Z] 投影段归属变更 {"project":"14e53c3e-d66b-4ea0-b8d2-93e752636307","chapter":"24291169-772b-45e3-aa96-124823c956d1","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"229351de-092b-461e-a8b6-6fcfa0e3c7f2","segment_id":"seg_73ef90aa1f71c652e22763b99b9c09a0"},{"story_shot_id":"e91f6683-b3c3-4eee-95a6-24a5960d538f","segment_id":"seg_07d7b61194e81ce2c3f0746aa90aaf61"}]}
+[INFO][2026-11-30T05:00:24.138Z] 投影段归属变更 {"project":"14e53c3e-d66b-4ea0-b8d2-93e752636307","chapter":"24291169-772b-45e3-aa96-124823c956d1","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"76ff5cdb-a654-4cae-ad0b-7702cfcbe1bd","segment_id":"seg_ee75ed54ce312b1a299606cb9337e332"}]}
+PASS  PG54-02  追加导入：既有镜保留、镜号顺延到章末、段数=3  rows=3 idx=1/2/3 segs=3
+PASS  PG54-03  资产无法解析 ⇒ IMPORT_ASSET_UNRESOLVED 且零变化  code=IMPORT_ASSET_UNRESOLVED same=true
+PASS  PG54-04  场次基线缺失 ⇒ IMPORT_SCENE_BASELINE_MISSING 且第一行也回滚  code=IMPORT_SCENE_BASELINE_MISSING row=2
+PASS  PG54-05  表内重复镜号 ⇒ IMPORT_DUPLICATE_SHOT_NO 且零写入  code=IMPORT_DUPLICATE_SHOT_NO
+PASS  PG54-06  投影阶段失败 ⇒ 镜/绑定/段一起回滚  code=CHAPTER_HAS_UNSCOPED_SHOTS segs=0
+(node:30116) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PG54-07  项目锁跨进程真实互斥：持有期间本进程 txProject 被阻塞  waited=1355ms child=released
+PASS  PG54-08  legacy 导入回归：写 shots、不碰 story_shots / shot_assets  written=2 shots=2 ss=0
+PASS  PG54-09  真实 HTTP 导入入口（结构化）：200 + 镜/段落库  status=200 written=2 segs=2
+
+D54-PG-RESULT 9/9 PASS
+EXIT(D54)=0
+
+=== D53 (tst-d53-pg) ===
+[INFO][2026-11-30T05:00:28.108Z] 数据库驱动：PostgreSQL
+=== D53 · PostgreSQL 专项 ===
+[INFO][2026-11-30T05:00:28.172Z] 投影段归属变更 {"project":"fbde071f-79fa-42f6-8506-3096b852946f","chapter":"5f8f89e1-1e69-4375-9446-1493c5eaa07d","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"0a30a8ef-fb70-467f-8cd0-7b640c434d52","segment_id":"seg_7668f49c88a65ad3ab9391fcbe2995da"},{"story_shot_id":"17ba84df-fb53-4333-a5f9-92811e06ddb0","segment_id":"seg_a40fb0e3ec4f23fcaf9b88c88ff2fcbe"}]}
+PASS  PG53-01  结构化删章有候选 ⇒ 拒绝且零变化  code=CHAPTER_HAS_RENDER_CANDIDATES
+[INFO][2026-11-30T05:00:28.352Z] 投影段归属变更 {"project":"f4df1ee5-5649-422e-8ece-86fe5ac5e93e","chapter":"169fdbde-12af-4a31-b69c-1528c7e48531","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"7a07b363-8393-43e0-9caa-b3bce191097d","segment_id":"seg_4fe41fd13afea193f56049a132f8e317"},{"story_shot_id":"48afae9e-37ce-43c5-9ed6-31ddc2be99d3","segment_id":"seg_eb70e476c84b249c5b36d275be2ea8a1"}]}
+PASS  PG53-02  结构化删章无候选 ⇒ 完整级联  after={"chapters":0,"ss":0,"segs":0,"cands":0,"logs":16}
+PASS  PG53-03  运行追踪只在提交后输出（成功 1 条 / 失败 0 条）  success=1 failCode=UNIT_SEGMENT_CANDIDATE_CONFLICT failLogs=0
+PASS  PG53-04  A3 只提交 voice ⇒ character/prop 保留  roles=character,prop,voice
+PASS  PG53-05  A3 跨项目资产 ⇒ ASSET_NOT_IN_PROJECT  code=ASSET_NOT_IN_PROJECT
+[INFO][2026-11-30T05:00:28.583Z] 投影段归属变更 {"project":"f933cc5e-acb1-467e-8ac2-d94cdb79644b","chapter":"21d10bb5-cd07-4c5b-a59b-19f86852314f","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"17091000-0589-4789-832b-c150d685d203","segment_id":"seg_e949b2207473d3b214de9f93fd7185c2"}]}
+[INFO][2026-11-30T05:00:28.583Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"f933cc5e-acb1-467e-8ac2-d94cdb79644b"}
+PASS  PG53-06  Agent：set_storyboard 写资产；update_shot 只带 voice 保留角色  before=1 after=2
+[INFO][2026-11-30T05:00:28.655Z] 投影段归属变更 {"project":"a72d3cf6-18a5-4561-ba1c-8579a2d91b87","chapter":"c10a92a0-ad72-45e4-8df3-23cb677adec7","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"ed2bd8ef-9ec4-45e0-b035-4c13d7db954c","segment_id":"seg_a2aeacbf623c6fd0ca1a5231b33b1092"},{"story_shot_id":"aaf8d379-e15f-4ef3-8cc2-d5fdadadf4a5","segment_id":"seg_86887b9bde527580086016f75dfa90ad"}]}
+PASS  PG53-07  HTTP 入口（真实路由）：删章有候选 ⇒ 409  status=409 err=(node:40220) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+PASS  PG53-08  legacy 删章仍可用（不受结构化保护影响）  removed
+
+D53-PG-RESULT {"dialect":"postgres","total":8,"pass":8,"fail":0,"ok":true,"cases":[{"id":"PG53-01","ok":true},{"id":"PG53-02","ok":true},{"id":"PG53-03","ok":true},{"id":"PG53-04","ok":true},{"id":"PG53-05","ok":true},{"id":"PG53-06","ok":true},{"id":"PG53-07","ok":true},{"id":"PG53-08","ok":true}]}
+EXIT(D53)=0
+
+=== PROJ (tst-proj-pg) ===
+=== PostgreSQL 投影兼容性冒烟（D02-48 / D02-49 / D02-50）===
+[自检] 服务端版本=16.9 库名=infinite_creation_test 后端pid=21960
+[INFO][2026-11-30T05:00:30.601Z] 数据库驱动：PostgreSQL
+PASS  SELF-PG  应用层连上 PostgreSQL  dialect=postgres
+[INFO][2026-11-30T05:00:30.632Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d48-s1","shots":1,"sample":[{"story_shot_id":"06623847-8a72-4b01-91c0-266261cbc61c","segment_id":"seg_9b76303b49404b03301928e3956f14ed"}]}
+PASS  PGPROJ-01  单镜单段投影：1 镜 ⇒ 1 段，A 组取自镜  created=1 idx=1 visual=A duration=4
+[INFO][2026-11-30T05:00:30.639Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d48-s1","shots":1,"sample":[{"story_shot_id":"41fd32c3-5d27-49c0-bf29-8ce83e920a5a","segment_id":"seg_9b76303b49404b03301928e3956f14ed"}]}
+PASS  PGPROJ-02  一段多镜投影：两镜合并为 1 段，内容按行拼接、时长相加  units=1 duration=9 visual="A\nB" segCount=1
+PASS  PGPROJ-03  重复投影幂等：created=0 / updated=0 / unchanged=1，整行不变  created=0 updated=0 unchanged=1
+PASS  PGPROJ-04  segment_id 回写：两镜都指向合并后的同一段  a=seg_9b76303b49404b03301928e3956f14ed b=seg_9b76303b49404b03301928e3956f14ed expect=seg_9b76303b49404b03301928e3956f14ed
+PASS  PGPROJ-05  显式分段漏镜 ⇒ UNIT_SHOT_COVERAGE_INCOMPLETE，且零写入  code=UNIT_SHOT_COVERAGE_INCOMPLETE missing=ba5457dc-5729-4b0d-9738-f0e48899aff5 c.segment_id='' segCount=1
+[INFO][2026-11-30T05:00:30.657Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d48-s2","shots":1,"sample":[{"story_shot_id":"c898d51d-3b69-4bc5-af70-529924832e01","segment_id":"seg_a913e9082c790da8ac37ef28d2dfd2b3"}]}
+[INFO][2026-11-30T05:00:30.667Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d48-s2","shots":1,"sample":[{"story_shot_id":"5a99cac8-8a96-44e5-872a-cc01a6cc2e67","segment_id":"seg_ef976dfdf96351858367e632eeaf9203"}]}
+PASS  PGPROJ-06  候选保护：旧段有候选 + 同段序新镜 ⇒ 换新 id，旧段/候选不动  oldSeg=seg_a913e9082c790da8ac37ef28d2dfd2b3 newSeg=seg_ef976dfdf96351858367e632eeaf9203 oldVisual=旧镜画面 cand.shot_id=seg_a913e9082c790da8ac37ef28d2dfd2b3 conflicts=["orphaned_with_candidates"] blocked=1
+PASS  PGPROJ-07  投影中途失败整体回滚：第二段 INSERT 抛错 ⇒ 第一段也不留、segment_id 不回写  err=injected failure on 2nd insert inserts=2 segs=0 d1='' d2=''
+[INFO][2026-11-30T05:00:30.681Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d49-s4","shots":1,"sample":[{"story_shot_id":"c821962f-fe51-4568-8c66-67fc941090da","segment_id":"seg_93a6b3ea248496ae89dbe6e9f4b40ddb"}]}
+PASS  PGPROJ-08  候选存在 + 内容变化 ⇒ UNIT_SEGMENT_CANDIDATE_CONFLICT，段/候选逐列不变  code=UNIT_SEGMENT_CANDIDATE_CONFLICT changed=visual segSame=true candSame=true
+PASS  PGPROJ-09  内容相同的重投影 ⇒ 允许（created=0 / updated=0 / unchanged=1），候选不动  created=0 updated=0 unchanged=1 candSame=true
+PASS  PGPROJ-10  候选存在 + 归属增加（合并）⇒ 拒绝，两镜 segment_id 均未改回写  code=UNIT_SEGMENT_CANDIDATE_CONFLICT reason=ownership_changed e1='seg_93a6b3ea248496ae89dbe6e9f4b40ddb' e2='' expect='seg_93a6b3ea248496ae89dbe6e9f4b40ddb'
+[INFO][2026-11-30T05:00:30.703Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d50-s5","shots":2,"sample":[{"story_shot_id":"15dfa726-afe5-48fa-8ec5-5d95804ac0ee","segment_id":"seg_3c1ccf2a9e8b1afc27c992612c5fa522"},{"story_shot_id":"c8f7c9c3-ba60-4517-b7ed-961d15adec89","segment_id":"seg_7b209e4b9ac6330e08ec97e516c62dae"}]}
+PASS  PGPROJ-11  合并 A+B、候选只在 B（非 base）⇒ 拒绝（segment_absorbed），两段/候选均不变  code=UNIT_SEGMENT_CANDIDATE_CONFLICT reason=segment_absorbed segB=seg_7b209e4b9ac6330e08ec97e516c62dae allSame=true
+[INFO][2026-11-30T05:00:30.713Z] 投影段归属变更 {"project":"3c9d7628-c9b1-4848-bca5-a13e9183c6e9","chapter":"47cc0e7b-234a-4813-a480-b373f7e84e77","scope":"scene","scene":"pg-d50-s6","shots":1,"sample":[{"story_shot_id":"8e4aa30f-23ca-4cb2-b713-de44db8ad108","segment_id":"seg_80c05060b832c8692882d61af6b8e9f0"}]}
+PASS  PGPROJ-12  换段 id 不能把候选变孤儿：显式新 id ⇒ 拒绝（segment_absorbed），未建新段  code=UNIT_SEGMENT_CANDIDATE_CONFLICT reason=segment_absorbed newSeg=(none) g1='seg_80c05060b832c8692882d61af6b8e9f0' expect='seg_80c05060b832c8692882d61af6b8e9f0'
+
+PROJ-PG-RESULT {"server_version":"16.9","database":"infinite_creation_test","backend_pid":21960,"total":13,"pass":13,"fail":0,"ok":true,"cases":[{"id":"SELF-PG","ok":true,"detail":"dialect=postgres"},{"id":"PGPROJ-01","ok":true,"detail":"created=1 idx=1 visual=A duration=4"},{"id":"PGPROJ-02","ok":true,"detail":"units=1 duration=9 visual=\"A\\nB\" segCount=1"},{"id":"PGPROJ-03","ok":true,"detail":"created=0 updated=0 unchanged=1"},{"id":"PGPROJ-04","ok":true,"detail":"a=seg_9b76303b49404b03301928e3956f14ed b=seg_9b76303b49404b03301928e3956f14ed expect=seg_9b76303b49404b03301928e3956f14ed"},{"id":"PGPROJ-05","ok":true,"detail":"code=UNIT_SHOT_COVERAGE_INCOMPLETE missing=ba5457dc-5729-4b0d-9738-f0e48899aff5 c.segment_id='' segCount=1"},{"id":"PGPROJ-06","ok":true,"detail":"oldSeg=seg_a913e9082c790da8ac37ef28d2dfd2b3 newSeg=seg_ef976dfdf96351858367e632eeaf9203 oldVisual=旧镜画面 cand.shot_id=seg_a913e9082c790da8ac37ef28d2dfd2b3 conflicts=[\"orphaned_with_candidates\"] blocked=1"},{"id":"PGPROJ-07","ok":true,"detail":"err=injected failure on 2nd insert inserts=2 segs=0 d1='' d2=''"},{"id":"PGPROJ-08","ok":true,"detail":"code=UNIT_SEGMENT_CANDIDATE_CONFLICT changed=visual segSame=true candSame=true"},{"id":"PGPROJ-09","ok":true,"detail":"created=0 updated=0 unchanged=1 candSame=true"},{"id":"PGPROJ-10","ok":true,"detail":"code=UNIT_SEGMENT_CANDIDATE_CONFLICT reason=ownership_changed e1='seg_93a6b3ea248496ae89dbe6e9f4b40ddb' e2='' expect='seg_93a6b3ea248496ae89dbe6e9f4b40ddb'"},{"id":"PGPROJ-11","ok":true,"detail":"code=UNIT_SEGMENT_CANDIDATE_CONFLICT reason=segment_absorbed segB=seg_7b209e4b9ac6330e08ec97e516c62dae allSame=true"},{"id":"PGPROJ-12","ok":true,"detail":"code=UNIT_SEGMENT_CANDIDATE_CONFLICT reason=segment_absorbed newSeg=(none) g1='seg_80c05060b832c8692882d61af6b8e9f0' expect='seg_80c05060b832c8692882d61af6b8e9f0'"}]}
+EXIT(PROJ)=0
+
+=== LOCK (tst-lock-pg) ===
+=== P2 · PostgreSQL 真库 · TST-LOCK-01~13 ===
+[自检] 服务端版本=16.9 库名=infinite_creation_test 后端pid=31372
+PASS  SELF-1  服务端在跑（可建立连接）  127.0.0.1:55433
+PASS  SELF-2  测试库可连（返回 backend pid）  pid=31372
+PASS  SELF-3  版本 16.x  16.9
+PASS  SELF-4  advisory lock 可执行且 pg_locks 可见  hashtextextended=329139575893361355 锁数=1
+PASS  SELF-5  两个独立连接（两个不同 backend pid）  pid1=31372 pid2=40580
+PASS  SELF-6  连的是测试库  infinite_creation_test
+[预热] 应用 schema 就绪（连接 pid=39796）
+PASS  LOCK-01  同项目两事务串行取号，n=[1,2]  wall=1347ms n=[1,2] rows=2 pid=39860/11252 errA=- errB=-
+PASS  LOCK-02  求解/读事务等待写入方提交，读到一致快照（不半新半旧）  holderPid=38060 readerPid=36636 rows=[1] readerElapsed=183ms
+PASS  LOCK-03  不同项目并行写入：不互相阻塞（墙钟 < 两个事务耗时之和）  wall=1478ms vs 串行下界=1830ms（单事务 918/912）pid=44452/10308
+PASS  LOCK-04  事务失败后锁释放，后续事务 5s 内取到锁且失败写入已回滚  f.code=PROBE_FAIL 取锁耗时=477ms rows=1
+PASS  LOCK-05  连接被杀后 advisory 锁随事务释放、无残留、无半写行  被杀前锁数=1 被杀后=0 重新取锁=507ms rows=1
+PASS  LOCK-06  单项目最外层：fn 内 locked=[P]，提交后 null，返回值透传  locked=["pg-lock06"] after=null
+PASS  LOCK-07  多项目乱序输入 [Q,P]：实际取锁序列 [P,Q]  order=["pg-p07","pg-q07"]
+PASS  LOCK-08  同项目嵌套复用：取锁次数 1  order=["pg-lock08"]
+PASS  LOCK-09  已持 P 后 txProject(Q)：TX_CROSS_PROJECT_NESTED，写入未发生  code=TX_CROSS_PROJECT_NESTED otherRows=0
+PASS  LOCK-10  已持锁后 txProjects（相同/超集/不相交）全部 TX_NESTED_MULTI_PROJECT  TX_NESTED_MULTI_PROJECT,TX_NESTED_MULTI_PROJECT,TX_NESTED_MULTI_PROJECT
+PASS  LOCK-11  两事务相反输入顺序启动：都按 [P,Q] 取锁，无死锁（40P01），两者都成功  wall=1945ms orderA=["pg-p11","pg-q11"] orderB=["pg-p11","pg-q11"] err=
+PASS  LOCK-12  外部事务持有→回滚后，另一连接能在 lock_timeout 内取到同一项目锁  持锁时 pg_locks=1 取锁耗时=476ms
+PASS  LOCK-13  PG 真库整组重跑：真实 pg_advisory_xact_lock 在 pg_locks 可见，06~12 不变量保持  pg_locks.advisory=1 行 mode=ExclusiveLock
+
+P2-RESULT {"server_version":"16.9","database":"infinite_creation_test","control_pid":31372,"total":19,"pass":19,"fail":0,"ok":true,"cases":[{"id":"SELF-1","ok":true,"detail":"127.0.0.1:55433"},{"id":"SELF-2","ok":true,"detail":"pid=31372"},{"id":"SELF-3","ok":true,"detail":"16.9"},{"id":"SELF-4","ok":true,"detail":"hashtextextended=329139575893361355 锁数=1"},{"id":"SELF-5","ok":true,"detail":"pid1=31372 pid2=40580"},{"id":"SELF-6","ok":true,"detail":"infinite_creation_test"},{"id":"LOCK-01","ok":true,"detail":"wall=1347ms n=[1,2] rows=2 pid=39860/11252 errA=- errB=-"},{"id":"LOCK-02","ok":true,"detail":"holderPid=38060 readerPid=36636 rows=[1] readerElapsed=183ms"},{"id":"LOCK-03","ok":true,"detail":"wall=1478ms vs 串行下界=1830ms（单事务 918/912）pid=44452/10308"},{"id":"LOCK-04","ok":true,"detail":"f.code=PROBE_FAIL 取锁耗时=477ms rows=1"},{"id":"LOCK-05","ok":true,"detail":"被杀前锁数=1 被杀后=0 重新取锁=507ms rows=1"},{"id":"LOCK-06","ok":true,"detail":"locked=[\"pg-lock06\"] after=null"},{"id":"LOCK-07","ok":true,"detail":"order=[\"pg-p07\",\"pg-q07\"]"},{"id":"LOCK-08","ok":true,"detail":"order=[\"pg-lock08\"]"},{"id":"LOCK-09","ok":true,"detail":"code=TX_CROSS_PROJECT_NESTED otherRows=0"},{"id":"LOCK-10","ok":true,"detail":"TX_NESTED_MULTI_PROJECT,TX_NESTED_MULTI_PROJECT,TX_NESTED_MULTI_PROJECT"},{"id":"LOCK-11","ok":true,"detail":"wall=1945ms orderA=[\"pg-p11\",\"pg-q11\"] orderB=[\"pg-p11\",\"pg-q11\"] err="},{"id":"LOCK-12","ok":true,"detail":"持锁时 pg_locks=1 取锁耗时=476ms"},{"id":"LOCK-13","ok":true,"detail":"pg_locks.advisory=1 行 mode=ExclusiveLock"}]}
+EXIT(LOCK)=0
+
