@@ -15,7 +15,10 @@ export const MODE_READY = 'ready';
 export const MODE_ERROR = 'error';
 
 const isBool = (v) => typeof v === 'boolean';
-const same = (a, b) => String(a ?? '') === String(b ?? '');
+// D55-01：ID 比较必须**严格相等**。旧实现用 `String(a) === String(b)`，于是数字 123 与字符串 "123"
+// 会被判成同一个目标 —— 一旦服务端把 id 序列化成别的类型（或上游传错类型），校验形同虚设。
+// 类型不一致 != 值相同：宁可报 mismatch 让界面 fail-closed，也不要"看起来对"地放行。
+const same = (a, b) => a === b;
 
 /**
  * 严格校验服务端模式响应。
@@ -94,7 +97,8 @@ export function createImportModeStore({ fetchMode } = {}) {
    */
   async function load(target = {}) {
     const mine = ++epoch;
-    const t = { projectId: String(target.projectId ?? ''), chapterId: String(target.chapterId ?? '') };
+    // 不在这里 String() 归一化：类型是调用方的事，抹平类型就等于把 D55-01 的严格比较架空。
+    const t = { projectId: target.projectId, chapterId: target.chapterId };
     // 请求开始前就把状态清成未知（R2-01 第 6 条）：旧模式不能在这段时间里继续"看起来有效"。
     setState(unknownState(t));
 

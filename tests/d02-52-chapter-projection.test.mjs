@@ -51,14 +51,19 @@ function mkChapter() {
 const segsOf = (pid) => db.prepare('SELECT * FROM shots WHERE project_id = ? ORDER BY idx ASC').all(pid);
 const segIdOf = (id) => db.prepare('SELECT segment_id FROM story_shots WHERE id = ?').get(id).segment_id;
 
-test('D52-04a 多场次章级投影：4 镜 4 段，按场次各自从 idx=1 起', () => {
+test('D52-04a 多场次章级投影：4 镜 4 段，idx 在章内连续（D55 更正）', () => {
   const { p, ch, sceneA, sceneB, ids } = mkChapter();
   const r = projectChapterUnits({ projectId: p.id, chapterId: ch.id });
   assert.equal(r.scenes, 2);
   assert.equal(r.created, 4);
   assert.equal(r.units.length, 4);
   assert.deepEqual(r.perScene.map((x) => x.scene_uid), [sceneA, sceneB]);
-  assert.deepEqual(segsOf(p.id).map((s) => Number(s.idx)), [1, 1, 2, 2], '每个场次各自 idx 从 1 起');
+  // D55-04 更正：原来这里写的是「每个场次各自从 idx=1 起」（[1,1,2,2]），那是**实现现状**、
+  // 不是需求 —— 章内 idx 重复会让 `Shots.list`（ORDER BY idx）与成片在跨场次时交错，
+  // 顺序退化成"数据库返回顺序"（PG55-04 实测出现 甲/丙/乙/丁）。
+  // 现在由章级投影传 idxOffset，`shots.idx` 在章内唯一且单调；段 id 仍按场次内序派生，
+  // 所以身份不变（D55-P02 专门验证 id 不因偏移而变）。
+  assert.deepEqual(segsOf(p.id).map((s) => Number(s.idx)), [1, 2, 3, 4], '章内 idx 连续且与场次顺序一致');
   assert.ok(ids.every((id) => segIdOf(id)), '所有镜都拿到 segment_id');
 });
 

@@ -1,0 +1,45 @@
+# D02-55 · SQLite 本轮新增专项（HTTP 全链路 10 / 并发对拍 3 / 投影顺序 5 / 模式严格比较 18）· 取证
+# 命令：IC_DATA_DIR=<tmp> node --test --test-force-exit tests/d02-55-*.test.mjs tests/d02-54-r2-import-mode.test.mjs
+
+ok 1 - R2-01 旧请求先发出、新请求先返回 ⇒ 最终状态属于新目标
+ok 2 - R2-02 新请求先返回、旧请求后返回 ⇒ 逐字段核对旧结果未覆盖
+ok 3 - R2-03 切换项目：旧项目响应不得覆盖新项目模式
+ok 4 - R2-04 切换章节（同项目）：旧章节响应不得覆盖新章节模式
+ok 5 - R2-05 关闭弹窗（invalidate）后旧请求返回 ⇒ 状态保持未知且不被改写
+ok 6 - R2-06 响应非法 ⇒ fail-closed（structured 缺失 / 非 boolean / defaults 缺字段）
+ok 7 - R2-06b parseImportMode 对合法响应返回校验后的值（结构化 / legacy）
+ok 8 - R2-07 projectId / chapterId 不匹配 ⇒ fail-closed（不把别的目标当自己）
+ok 9 - R2-08 读失败后不得放行：canOperate=false，且界面层据此不发任何请求
+ok 10 - R2-09 正常读取时原有默认值保持不变（legacy true/true、结构化 false/false）
+ok 11 - R2-10 请求开始前立刻进入 unknown 并禁止操作（同步可见，不依赖 await）
+ok 12 - R2-11 迟到请求的失败也不得覆盖当前状态
+ok 13 - R2-12 没有目标时 load ⇒ 直接 error，不发请求
+ok 14 - R2-13 并发多次切换：只有最后一次的状态生效（连续 A1 → A2 → B1）
+ok 15 - R2-14 字符串 ID 与相同字符串 ⇒ 匹配通过
+ok 16 - R2-15 数字 payload ID 与字符串目标 ⇒ 不匹配（不得靠 String 转换放行）
+ok 17 - R2-16 chapterId 类型不同 ⇒ CHAPTER_MISMATCH（逐字段判，不因 projectId 通过就放过）
+ok 18 - R2-17 类型不匹配时 store 进入 error 并禁止预览/导入
+ok 19 - D55-C01 投影先持锁 ⇒ 删章等待，且删章后不留任何孤儿（章/镜/段全清）
+# hold=1200ms 删章实测等待=1098ms 子进程=[INFO][2026-11-30T03:00:19.324Z] 数据库驱动：SQLite LOCKED RESULT {"ok":true,"created":0,"units":2}
+ok 20 - D55-C02 删章先持锁 ⇒ 投影等待并在锁内重新判断（章已不存在 ⇒ 明确失败，不建段）
+# hold=1200ms 投影实测等待=1094ms err=CHAPTER_NOT_FOUND 子进程=[INFO][2026-11-30T03:00:20.833Z] 数据库驱动：SQLite LOCKED RESULT {"ok":true,"removed":true}
+ok 21 - D55-C03 对拍后库内不变量：不存在"段还在但章/镜没了"的行
+ok 22 - D55-H01 xlsx 导入：解析 → 镜 → 资产绑定 → 章级投影，四段数据一致
+ok 23 - D55-H02 CSV 导入：逗号分隔同样进 Stage 3 并投影
+ok 24 - D55-H03 TSV 导入：制表符分隔同样可用
+ok 25 - D55-H04 多章节导入：各章独立投影，互不串章
+ok 26 - D55-H05 结构化追加：两次导入镜号连续、既有镜不被覆盖
+ok 27 - D55-H06 legacy 项目：走旧链路写 shots，不碰 Stage 3
+ok 28 - D55-H07 表内重复镜号 ⇒ 409 且零写入
+ok 29 - D55-H08 资产无法解析（createMissing=false）⇒ 400 且不留资产/镜/段
+ok 30 - D55-H09 跨项目资产引用 ⇒ 拒绝，且不把别的项目的资产绑上来
+ok 31 - D55-H10 结构化项目默认 replace=true ⇒ 400（HTTP 层不放行整章替换）
+ok 32 - D55-P01 多场次：idx 章内连续 [1..4]，段序 = 镜序（不再按场次各自从 1 起）
+ok 33 - D55-P02 段身份不受编号偏移影响：单场投影与章级投影得到同一个段 id
+ok 34 - D55-P03 章级重复投影幂等：idx 不变、段数不变、created=0
+ok 35 - D55-P04 多章节：各章 idx 各自从 1 起，互不影响
+ok 36 - D55-P05 场次镜被删空：章级投影不清理 0 镜段（已登记边界），场次级清理后序号前移且身份不变
+# tests 36
+# pass 36
+# fail 0
+# skipped 0

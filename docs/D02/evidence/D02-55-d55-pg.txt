@@ -1,0 +1,24 @@
+# D02-55 · D55 PostgreSQL 集成专项（HTTP 全链路 / A3 / 投影顺序 / 候选 / 投影↔删章并发 / 回滚）· 取证
+# 服务端 PostgreSQL 16.9｜库 infinite_creation_test（脚本前置库名自检）｜端口 55433｜pg_ctl -m fast stop
+# 命令：PGHOST=127.0.0.1 PGPORT=55433 PGUSER=postgres PGDATABASE=infinite_creation_test node scripts/verify/tst-d55-pg.mjs
+
+=== RUN 1: D55 集成专项 ===
+[INFO][2026-11-30T02:59:00.605Z] 数据库驱动：PostgreSQL
+PASS  PG55-01  xlsx → HTTP → 镜/绑定/段全链路一致  status=200 written=2 binds=4 segs=2
+PASS  PG55-02  CSV + 多章节：各章独立投影、互不串章  ch1=2 ch2=1 segs=3
+[INFO][2026-11-30T02:59:04.513Z] 投影段归属变更 {"project":"c953588a-3fcb-4362-ab11-6777d6ce09f0","chapter":"9118027f-9e5d-48cc-a8bd-d6fe3de47a4f","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"caf3a9fb-9bfd-43ab-bb88-2784ce63c4d0","segment_id":"seg_272e0cab6ae2336888d0150b7367f759"}]}
+PASS  PG55-03  A3 按 role 增量：未提交保留 / 提交替换 / 空数组清空 / 跨项目整批拒绝  char=true prop=true clearVoice=true cross=ASSET_NOT_IN_PROJECT
+[INFO][2026-11-30T02:59:04.574Z] 投影段归属变更 {"project":"53b57bd2-5ac6-40e9-a493-0b0becb35df4","chapter":"3798d19e-0217-437d-b814-77c0c36ed5b5","scope":"chapter","scenes":2,"shots":4,"sample":[{"story_shot_id":"b3eadc84-b387-42ae-88d0-fad6c844773c","segment_id":"seg_554648fc341609ccfc3ba0bd080ec952"},{"story_shot_id":"bf244f79-4398-4945-ba66-cdeb7dd5a910","segment_id":"seg_02260854ca1dffcdbec903ea57b7aad4"},{"story_shot_id":"fae4a342-d6cb-4080-9713-d39f8818129b","segment_id":"seg_f15d98dcb862153fe56baafa08d97138"},{"story_shot_id":"0429d157-74fb-4262-af97-aaa41da9e17b","segment_id":"seg_80d30e9980c6f2c6e506ccc58cba0166"}]}
+PASS  PG55-04  投影顺序 = 镜序 = 行序，两个场次各成段  segs=甲/乙/丙/丁 scenes=S01,S02
+[INFO][2026-11-30T02:59:04.592Z] 投影段归属变更 {"project":"69a42ef6-4ccd-4010-bafe-5c5234fadf53","chapter":"34a5f2de-6349-463a-a8a7-8e32493cccea","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"5ce7b987-d43b-4173-9d36-14d12761e10e","segment_id":"seg_de37a3af3d298dbd8c9c31e58f048c91"}]}
+PASS  PG55-05  候选保护：有候选的段内容变化 ⇒ CONFLICT，候选与段零改写  code=UNIT_SEGMENT_CANDIDATE_CONFLICT candShot=true segVisual=甲
+[INFO][2026-11-30T02:59:04.628Z] 投影段归属变更 {"project":"9b9a93e4-7608-44de-94e6-e7a9c5b6f139","chapter":"38645c07-c3b7-47ea-b806-210d01984326","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"12f57b86-9dca-42ce-8158-cf0d4c3c251f","segment_id":"seg_d455dee2c023a837484a99c1b79d47d6"},{"story_shot_id":"4100050f-9bf8-4853-9d80-f75c49e610f8","segment_id":"seg_6a6a6163c83c54a1a49a671439269871"}]}
+(node:36940) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PG55-06  投影先持锁 ⇒ 删章等待，之后级联清空（无孤儿）  waited=1034ms child=0 shots=0 segs=0
+[INFO][2026-11-30T02:59:06.285Z] 投影段归属变更 {"project":"a036d3d8-b0d0-4586-819f-12898a677b91","chapter":"bd0dcb04-b1cd-48b5-8e08-45808db59e10","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"b2fe345a-4a72-4b45-9709-47c008c8398a","segment_id":"seg_050eaff3cf17bc4efaa582140706afdc"}]}
+PASS  PG55-07  删章先持锁 ⇒ 投影等待并在锁内重新判断（CHAPTER_NOT_FOUND，不建段）  waited=997ms err=CHAPTER_NOT_FOUND segs=0
+PASS  PG55-08  导入失败整批回滚：新建资产与审计一并撤销  code=IMPORT_SCENE_BASELINE_MISSING assets 2->2 logs 6->6
+
+D55-PG-RESULT 8/8 PASS
+D55_EXIT=0

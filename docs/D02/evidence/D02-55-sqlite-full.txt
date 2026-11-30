@@ -1,0 +1,26 @@
+# D02-55 · SQLite 全量回归 · 取证（摘要 + 历史失败名单）
+# 命令：IC_DATA_DIR=<tmp> node scripts/test-runner.mjs（唯一入口）｜退出码 1（因 17 条历史失败；新增失败 0）
+
+# tests 1351
+# pass 1323
+# fail 17
+# skipped 11
+
+## 历史 17 项失败（与 full-baseline17.log 逐条签名一致）
+- 分镜业务校验：台词速度按「真正落库的时长」算，说话人超 2 个拒绝
+- set_storyboard：章节必须存在（标题与 id 都认），不得写出孤儿分镜
+- set_storyboard：同批重复 (chapter, idx) 只落一条，镜号归一为 ≥1 整数
+- update_shot：时长归一化后才落库（越界裁剪、非数字拒绝）
+- 台词速度校验：两条写入路径共用同一份默认时长（历史 duration=0 的行不许两套上限）
+- 自动换装：同章第二次换装事件不被首次结果误判为「已显式引用」
+- 停止：当前分镜复位为待生成，不再留在「失败」
+- 依赖调度：引用资产未完成的镜头被暂缓，已就绪的镜头照常提交
+- set_storyboard：未声明字段当场拒绝（字段拼错不再被静默丢弃）
+- set_storyboard：duration 必须当场校验成数字（NaN 落库会让这条分镜永远出不了片）
+- set_storyboard：clear 只清本次写入的章节，别的章节（含已出片镜头）必须保留
+- set_storyboard：同批「自动号在前、显式号在后」不再撞号吞内容
+- narration：内置 Agent 与外部写入 API 同口径，可写旁白
+- set_storyboard：对不上的资产名不再静默丢弃（随结果回报）
+- 换装兜底：LLM 阶段（renderDisabled）不渲染，推迟到「资产图」阶段执行
+- 停止：换装/年龄兜底循环不再逐镜继续出图（每个事件都是一次真提交）
+- freeComfy: POST /free 携带 unload_models + free_memory

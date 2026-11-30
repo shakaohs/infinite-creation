@@ -1,0 +1,17 @@
+# D02-55 · PostgreSQL 既有专项回归（D54-R1 / D54 / D53 / 投影 / 锁）· 取证
+
+D55_EXIT=0
+D54-R1-PG-RESULT 5/5 PASS
+R1_EXIT=0
+D54-PG-RESULT 9/9 PASS
+D54_EXIT=0
+D53_EXIT=0
+PROJ_EXIT=0
+LOCK_EXIT=0
+SUMMARIES: D55=0 R1=0 D54=0 D53=0 PROJ=0 LOCK=0
+
+## D53 专项尾行（脚本自身输出 PASS/FAIL 逐条）
+D53 PASS 条数: 8
+## 投影 / 锁 汇总字段
+投影: "total":13,"pass":13,"fail":0,"ok":true
+项目锁: "total":19,"pass":19,"fail":0,"ok":true

@@ -266,3 +266,52 @@ test('R2-13 并发多次切换：只有最后一次的状态生效（连续 A1 �
   assert.deepEqual(store.getState().target, B1);
   assert.equal(store.getState().structured, true, '中间两次的响应都必须被丢弃');
 });
+
+// ── D55-01 追加：ID 比较必须严格相等（不接受 String() 抹平类型）──────────────
+
+test('R2-14 字符串 ID 与相同字符串 ⇒ 匹配通过', () => {
+  const expected = { projectId: 'pA', chapterId: 'c1' };
+  assert.deepEqual(parseImportMode(modePayload({ ...expected, structured: true }), expected),
+    { ok: true, structured: true, replace: false, mergeSegments: false });
+});
+
+test('R2-15 数字 payload ID 与字符串目标 ⇒ 不匹配（不得靠 String 转换放行）', () => {
+  const expected = { projectId: '123', chapterId: '45' };
+  const numeric = {
+    projectId: 123, chapterId: 45, structured: false,
+    defaults: { replace: true, mergeSegments: true },
+    replaceSupported: true, mergeSegmentsSupported: true,
+  };
+  assert.deepEqual(parseImportMode(numeric, expected), { ok: false, reason: 'MODE_PROJECT_MISMATCH' });
+
+  // 反方向同样不接受：目标给数字、payload 给字符串
+  const strPayload = { ...numeric, projectId: '123', chapterId: '45' };
+  assert.deepEqual(parseImportMode(strPayload, { projectId: 123, chapterId: 45 }),
+    { ok: false, reason: 'MODE_PROJECT_MISMATCH' });
+});
+
+test('R2-16 chapterId 类型不同 ⇒ CHAPTER_MISMATCH（逐字段判，不因 projectId 通过就放过）', () => {
+  const expected = { projectId: 'pA', chapterId: '7' };
+  const payload = {
+    projectId: 'pA', chapterId: 7, structured: false,
+    defaults: { replace: true, mergeSegments: true },
+    replaceSupported: true, mergeSegmentsSupported: true,
+  };
+  assert.deepEqual(parseImportMode(payload, expected), { ok: false, reason: 'MODE_CHAPTER_MISMATCH' });
+});
+
+test('R2-17 类型不匹配时 store 进入 error 并禁止预览/导入', async () => {
+  const { store, calls } = mkStore();
+  const p = store.load({ projectId: 'pA', chapterId: 'c1' });
+  // 服务端把 id 序列化成了数字：必须 fail-closed，而不是"看起来是同一个 id"
+  calls[0].resolve({
+    projectId: 'pA', chapterId: 1, structured: true,
+    defaults: { replace: false, mergeSegments: false },
+    replaceSupported: false, mergeSegmentsSupported: false,
+  });
+  await p;
+  assert.equal(store.getState().status, MODE_ERROR);
+  assert.equal(store.getState().error, 'MODE_CHAPTER_MISMATCH');
+  assert.equal(store.getState().structured, null);
+  assert.equal(store.canOperate(), false, '不匹配时禁止预览与正式导入');
+});
