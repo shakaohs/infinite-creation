@@ -362,8 +362,8 @@ D56-R2-PG-RESULT {"total":10,"pass":10,"fail":0,"ok":true}
 - 数据安全：快照一律来自**本轮新建的隔离测试项目**（项目名 `D56R2-*` / `d56r2-pg-*`），不含生产数据、真实用户内容或
   生产项目标识；写入由 `IC_D56R2_SNAPSHOT_DIR` 显式开关控制，常规 `npm test` 不会写仓库。
 
-结论：两份 after 快照与 before 逐表、逐字段、逐条日志完全一致（`comparison.equal=true`，各表 added/removed/changed 全 0，
-日志 added/removed/changed 全 0）。
+结论：4 份 after 快照（SQLite / PG × R2-11 / R2-12）与各自的 before 逐表、逐字段、逐条日志完全一致
+（`comparison.equal=true`，各表 added/removed/changed 全 0，日志 added/removed/changed 全 0）。
 
 ---
 
@@ -406,7 +406,9 @@ PGR2-10: total=526  pages=3  count=526  duplicates=0  missing=0 extra=0 fieldDif
 1. 在仓库、Git 历史、`scripts/` 内均**没有**基线文件；在本机临时目录找到原始运行产物
    `%TEMP%\full-baseline17.log`（388,395 字节，mtime 2026-11-30 10:42，TAP 全量输出，1315 用例 / 17 失败）。
 2. 把该文件**原样**纳入仓库：`docs/D02/evidence/D02-56-r2-baseline/full-baseline17.log`，
-   sha256 = `341205c3ce3ff199110bb65e4b667692ff19fe200ee0f187759fab8369bd5026`（未编辑、未重建）。
+   **blob** sha256 = `341205c3ce3ff199110bb65e4b667692ff19fe200ee0f187759fab8369bd5026`（未编辑、未重建；
+   复核用 `git cat-file blob HEAD:<path> | sha256sum`。Windows 检出若启用 `core.autocrlf`，工作区文件会是 CRLF 版本、
+   文件哈希不同，但**内容与 blob 一致**，对照脚本不受影响）。
 3. 保存当前运行结果：`docs/D02/evidence/D02-56-r2-full-current.log`（1394 用例全量 TAP）。
 4. 用 `scripts/verify/cmp-d56-r2-baseline.mjs` 按**用例名**对齐、按**原因签名**（error 块规范化后比对）逐条比较，
    输出 `docs/D02/evidence/D02-56-r2-baseline-compare.txt`，退出码 **0**。
