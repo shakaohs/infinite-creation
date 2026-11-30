@@ -1,0 +1,53 @@
+# D02-55-R1 · 缺陷复现与修复对照（同一脚本、同一数据，只换投影器版本）
+# 场景：S01 一镜一段、S02 一镜一段 → 章级投影 → 删 S01 的镜 → 再章级投影
+# 脚本：临时探针（不入库），命令形式：IC_DATA_DIR=<tmp> node probe-leftover.mjs
+
+## 修复前（lib/core/render/project-units.js @ 48441bb）
+{
+ "idxList": [
+  1,
+  1
+ ],
+ "unique": false,
+ "segs": [
+  {
+   "idx": 1,
+   "scene_name": "S02",
+   "visual": "二章甲",
+   "id": "seg_8bff36e4fc8ad6c60a0dbe94c5c8980a"
+  },
+  {
+   "idx": 1,
+   "scene_name": "S01",
+   "visual": "一章甲",
+   "id": "seg_c4b803917e28af3237215ae975609a03"
+  }
+ ],
+ "leftoverKept": true,
+ "leftoverIdxField": "n/a"
+}
+
+## 修复后（同文件 @ 4de0059）
+{
+ "idxList": [
+  1,
+  2
+ ],
+ "unique": true,
+ "segs": [
+  {
+   "idx": 1,
+   "scene_name": "S02",
+   "visual": "二章甲",
+   "id": "seg_74ad4b2e36396e465bc7fdcb5f5d2d26"
+  },
+  {
+   "idx": 2,
+   "scene_name": "S01",
+   "visual": "一章甲",
+   "id": "seg_119c8c03950d50a2aabc0d49550857c1"
+  }
+ ],
+ "leftoverKept": true,
+ "leftoverIdxField": 1
+}
