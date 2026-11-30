@@ -171,13 +171,21 @@ test('AS-5 order_no 同 role 内按传入顺序 1..n；显式跳号 → ASSET_OR
   );
 });
 
-test('AS-5b 整组替换而不是追加：重写后只剩本次传入的资产', () => {
+test('AS-5b 按 role 增量（D53-DEC-02）：未提交的 role 保留，提交的 role 仍是集合更新', () => {
   const { p, chapter, hero, prop } = setup('AS7b');
+  const hero2 = Assets.create(p.id, { category: 'character', name: '配角-AS7b' });
   const shotId = newShot(p.id, chapter.id);
   writeShotAssets({ projectId: p.id, shotId, input: { characters: [hero.name], props: [prop.name] } });
   assert.equal(assetRows(shotId).length, 2);
+
+  // 只提交 props ⇒ character 保留（不是整组替换，也不是逐条追加）
   writeShotAssets({ projectId: p.id, shotId, input: { props: [prop.name] } });
-  assert.deepEqual(assetRows(shotId).map((x) => [x.role, x.asset_id]), [['prop', prop.id]]);
+  assert.deepEqual(assetRows(shotId).map((x) => [x.role, x.asset_id]).sort(), [['character', hero.id], ['prop', prop.id]].sort());
+
+  // 提交 character ⇒ 该 role 以本次为准（换成 hero2，hero 被移出）
+  writeShotAssets({ projectId: p.id, shotId, input: { characters: [hero2.name] } });
+  assert.deepEqual(assetRows(shotId).map((x) => [x.role, x.asset_id]).sort(),
+    [['character', hero2.id], ['prop', prop.id]].sort());
 });
 
 // ── 8. 第 4 个 voice ───────────────────────────────────────────────────
@@ -209,8 +217,8 @@ test('AS-9 voice_ids 由程序按 role=voice ORDER BY order_no 派生；改关�
   writeShotAssets({ projectId: p.id, shotId, input: { voices: [v2.name, v1.name] } });
   assert.deepEqual(voiceIdsOf(shotId), [v2.id, v1.id], 'voice_ids 必须按 order_no 重排');
 
-  // 删掉 voice → 派生列清空
-  writeShotAssets({ projectId: p.id, shotId, input: {} });
+  // 删掉 voice → 必须**显式提交空数组**（D53-DEC-02：空 input 是"什么都不改"）
+  writeShotAssets({ projectId: p.id, shotId, input: { voices: [] } });
   assert.deepEqual(voiceIdsOf(shotId), []);
 });
 

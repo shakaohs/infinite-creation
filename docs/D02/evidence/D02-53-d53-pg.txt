@@ -1,0 +1,24 @@
+# D02-53 · D53 专项（PostgreSQL 16.9 / infinite_creation_test / 55433）· 取证
+# 命令：IC_DB=postgres DATABASE_URL=… node scripts/verify/tst-d53-pg.mjs
+# 收尾：pg_ctl -m fast stop，server stopped｜D53_EXIT=0
+
+=== RUN 1: D53 专项 ===
+[INFO][2026-11-30T01:42:34.757Z] 数据库驱动：PostgreSQL
+=== D53 · PostgreSQL 专项 ===
+[INFO][2026-11-30T01:42:34.850Z] 投影段归属变更 {"project":"336042f0-1bef-47ed-a8e6-b4e92611238b","chapter":"8c9a4338-ce82-4ddb-9b6c-6676f395353f","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"8fc702bf-6e62-4747-8134-868ea2744262","segment_id":"seg_6b407d2c6addc71d9a9abc00a8d61944"},{"story_shot_id":"d2926978-7deb-42a5-8dc6-87b314156316","segment_id":"seg_648f1340bccde4dd891dc07c00a814eb"}]}
+PASS  PG53-01  结构化删章有候选 ⇒ 拒绝且零变化  code=CHAPTER_HAS_RENDER_CANDIDATES
+[INFO][2026-11-30T01:42:35.026Z] 投影段归属变更 {"project":"3c724747-ace0-4714-99a5-07c63b2a00d7","chapter":"4c1fafc7-d39d-4c98-9c4d-5717979ff553","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"a520f679-71c6-49de-a58c-32872ce87654","segment_id":"seg_404a3afee92f772768f2c66d9fab92de"},{"story_shot_id":"2cb79bc5-db13-4685-a110-0d4a21c5799e","segment_id":"seg_b86eb9d54b595e0adbc1d6fc3576c7fa"}]}
+PASS  PG53-02  结构化删章无候选 ⇒ 完整级联  after={"chapters":0,"ss":0,"segs":0,"cands":0,"logs":16}
+PASS  PG53-03  运行追踪只在提交后输出（成功 1 条 / 失败 0 条）  success=1 failCode=UNIT_SEGMENT_CANDIDATE_CONFLICT failLogs=0
+PASS  PG53-04  A3 只提交 voice ⇒ character/prop 保留  roles=character,prop,voice
+PASS  PG53-05  A3 跨项目资产 ⇒ ASSET_NOT_IN_PROJECT  code=ASSET_NOT_IN_PROJECT
+[INFO][2026-11-30T01:42:35.236Z] 投影段归属变更 {"project":"90161eae-bbb1-4c6f-a0f3-7435d4102759","chapter":"38452a6f-c8af-4427-ac51-ea05a74b54f3","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"c0555bf1-b697-441d-b845-6cb65bf20cbd","segment_id":"seg_4b2501ab9a14d635dfb78fb5e99bc38a"}]}
+PASS  PG53-06  Agent：set_storyboard 写资产；update_shot 只带 voice 保留角色  before=1 after=2
+[INFO][2026-11-30T01:42:35.298Z] 投影段归属变更 {"project":"d3ccf6f2-7de6-411e-8bb8-309a2eb23fe2","chapter":"c79fd92b-00aa-4f59-a9d3-b7d1041d0f16","scope":"chapter","scenes":2,"shots":2,"sample":[{"story_shot_id":"0bd0c654-2205-4808-a8ed-d52d04a0f319","segment_id":"seg_791711fe87fea05b642617d0e63bea8f"},{"story_shot_id":"1eb6f751-4602-42ca-a7d7-2238b8578946","segment_id":"seg_46ea30f75151fdd86dabb49c7b1d43a3"}]}
+PASS  PG53-07  HTTP 入口（真实路由）：删章有候选 ⇒ 409  status=409 err=(node:13904) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+PASS  PG53-08  legacy 删章仍可用（不受结构化保护影响）  removed
+
+D53-PG-RESULT {"dialect":"postgres","total":8,"pass":8,"fail":0,"ok":true,"cases":[{"id":"PG53-01","ok":true},{"id":"PG53-02","ok":true},{"id":"PG53-03","ok":true},{"id":"PG53-04","ok":true},{"id":"PG53-05","ok":true},{"id":"PG53-06","ok":true},{"id":"PG53-07","ok":true},{"id":"PG53-08","ok":true}]}
+D53_EXIT=0

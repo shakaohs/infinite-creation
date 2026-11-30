@@ -98,7 +98,8 @@ test('TST-AUD-10 去掉一条引用 ⇒ 恰好 1 条 delete，且 before 快照�
   const { p, chapter, hero, prop } = setup('AUD10');
   const shotId = newShot(p.id, chapter.id);
   writeShotAssets({ projectId: p.id, shotId, input: { characters: [hero.name], props: [prop.name] } });
-  const r = round({ projectId: p.id, run: () => writeShotAssets({ projectId: p.id, shotId, input: { characters: [hero.name] } }) });
+  // D53-DEC-02：删除某 role 要用"显式空数组"表达（只提交 characters 不再等于删掉 props）
+  const r = round({ projectId: p.id, run: () => writeShotAssets({ projectId: p.id, shotId, input: { characters: [hero.name], props: [] } }) });
   assert.deepEqual(actions(r), ['delete']);
   assert.equal(r[0].before.asset_id, prop.id);
   assert.equal(r[0].before.role, 'prop');

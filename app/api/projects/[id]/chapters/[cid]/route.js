@@ -74,7 +74,15 @@ export async function DELETE(_req, { params }) {
     return NextResponse.json({ error: '本章正在运行任务，运行中不可删除章节；请等任务结束或先停止任务' }, { status: 409 });
   }
   return withWriteContext('DELETE /api/projects/:id/chapters/:cid', async () => {
-    Chapters.remove(cid);
-    return NextResponse.json({ ok: true });
+    try {
+      Chapters.remove(cid);
+      return NextResponse.json({ ok: true });
+    } catch (e) {
+      // 结构化项目：本章任一段仍有候选 ⇒ 409（D53-01）。不自动删/迁移候选，也不提供 force。
+      if (e && e.code === 'CHAPTER_HAS_RENDER_CANDIDATES') {
+        return NextResponse.json({ error: e.message, code: e.code, detail: e.detail }, { status: 409 });
+      }
+      throw e;
+    }
   });
 }

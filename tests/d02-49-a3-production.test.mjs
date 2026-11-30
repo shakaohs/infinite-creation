@@ -123,7 +123,7 @@ test('A3-04 AS-8：场景资产与场次基线不一致 ⇒ 整次创建拒绝�
   void scene;
 });
 
-test('A3-05 静态：writeShotAssets 的生产调用方只有 shot-composite.js 一处', () => {
+test('A3-05 静态：writeShotAssets 的生产调用方 = 复合入口 + Agent 结构化入口（D53-05 后）', () => {
   const files = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -138,8 +138,9 @@ test('A3-05 静态：writeShotAssets 的生产调用方只有 shot-composite.js 
     .filter((f) => !f.endsWith(path.join('render', 'shot-assets.js')))
     .filter((f) => /writeShotAssets\s*\(/.test(fs.readFileSync(f, 'utf8')))
     .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'));
-  assert.deepEqual(callers, ['lib/core/render/shot-composite.js'],
-    'A3 的生产调用方只允许复合入口；接线变化必须同步 D02-49 报告');
+  assert.deepEqual(callers, ['lib/agent/tools.js', 'lib/core/render/shot-composite.js'],
+    'A3 的生产调用方：复合入口（POST /shots）+ Agent 结构化入口（set_storyboard / update_shot）；'
+    + '接线变化必须同步报告');
 });
 
 test('A3-06 静态：writeStoryShotWithAssets 零生产调用方（能力不是接线，已登记）', () => {
@@ -160,11 +161,9 @@ test('A3-06 静态：writeStoryShotWithAssets 零生产调用方（能力不是�
   assert.deepEqual(callers, [], '若将来接线，必须同步登记到报告与 D02-46 §八 责任表');
 });
 
-test('A3-07 静态：Agent 结构化分镜入口不写 shot_assets（源码依据，不制造空调用）', () => {
+test('A3-07 静态：Agent 结构化入口**已接** A3（D53-05），且不借 legacy Shots 绕过', () => {
   const tools = fs.readFileSync(path.join(ROOT, 'lib', 'agent', 'tools.js'), 'utf8');
-  // 该分支的边界是写死的：只写 story_shots，资产引用留给复合入口 / 资产阶段
-  assert.ok(/资产引用暂不落 `shot_assets`/.test(tools), '注释必须保留该边界说明');
-  assert.ok(!/writeShotAssets\s*\(/.test(tools), 'tools.js 内不得出现 writeShotAssets 调用');
-  const ret = /资产引用也未写入/.test(tools);
-  assert.ok(ret, '返回值必须显式回报"资产引用未写入"，不得静默丢弃');
+  assert.ok(/writeShotAssets\s*\(/.test(tools), 'Agent 入口必须调用统一的 A3 写入函数');
+  assert.ok(/按 role 增量/.test(tools), '必须写清增量语义（未提交 role 保持）');
+  assert.ok(!/资产引用暂不落/.test(tools), '旧的"不接线"边界说明必须移除，避免误导');
 });

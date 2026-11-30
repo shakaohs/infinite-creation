@@ -1,0 +1,23 @@
+# D02-53 · 结构化端到端 14 步（PostgreSQL）· 回归取证
+
+=== RUN 2: 结构化端到端（14 步） ===
+[INFO][2026-11-30T01:42:36.885Z] 数据库驱动：PostgreSQL
+=== 结构化项目端到端验证（postgres）===
+PASS  E2E-01  隔离项目创建并启用 structured_spec=1  pid=95c00e1b-c923-4e5f-8c1b-b352fa56db6f
+PASS  E2E-02  场次基线 + 六类资产就绪  scene_state=81346b24-668d-4836-aa38-794c9045e14c
+PASS  E2E-03  写 3 镜到 story_shots  count=3
+PASS  E2E-04  A3 写六类资产绑定  roles=age,character,costume,prop,scene,voice audit={"added":6,"removed":0,"changed":0}
+[INFO][2026-11-30T01:42:36.948Z] 投影段归属变更 {"project":"95c00e1b-c923-4e5f-8c1b-b352fa56db6f","chapter":"db1cd246-4054-4550-a818-32fc45366ffb","scope":"scene","scene":"81346b24-668d-4836-aa38-794c9045e14c","shots":3,"sample":[{"story_shot_id":"a047e7f7-8717-4d12-aa5d-7b24e556e0f5","segment_id":"seg_9ebe489674585e2a1def33594d92c0f6"},{"story_shot_id":"00d7d26b-b469-453b-ab60-b66db2f042df","segment_id":"seg_37203fb1fbf6402069a0d9f6d68d56a9"},{"story_shot_id":"e45c0eec-85be-487e-9569-847ed14cb4bb","segment_id":"seg_2126a3e3eab13850de164048a5754c4c"}]}
+PASS  E2E-05  投影生成段（一镜一段）  created=3
+PASS  E2E-06  ShotParams 写 B 组  mode=Ref2VA
+PASS  E2E-07  段与镜身份映射（回写 + idx 连续）  segIds=3 idx=1,2,3
+PASS  E2E-08  投影只写 A 组（六类 id 从 shot_assets 读出，B 组保留，E 组不被投影覆盖）  visual=画面1 status=pending resolution=480P aspect=16:9
+PASS  E2E-09  候选保护：内容变化 ⇒ 拒绝，候选与段零改写  code=UNIT_SEGMENT_CANDIDATE_CONFLICT
+PASS  E2E-10  审计：A3 差集 6 条、A2 建镜 3 条、投影零 shot 日志；listChanges 读接口可用  shot_asset=6 story_shot.create=3 shot=1 listChanges=ok
+PASS  E2E-11  复合入口第 4 步失败 ⇒ 镜/段/资产引用一起回滚  err=injected at ShotParams before={"ss":3,"seg":3,"sa":6} after={"ss":3,"seg":3,"sa":6}
+PASS  E2E-12  锁契约：同项目嵌套复用 / 跨项目嵌套拒绝（真并发见 P2 19/19）  nestedReuse=true cross=TX_CROSS_PROJECT_NESTED
+PASS  E2E-13  legacy 项目仍走 shots，不写 story_shots  shots=1 story_shots=0
+PASS  E2E-14  重复投影幂等（created=0 / updated=0 / unchanged=3）  created=0 updated=0 unchanged=3
+
+E2E-RESULT {"dialect":"postgres","total":14,"pass":14,"fail":0,"ok":true,"cases":[{"id":"E2E-01","ok":true},{"id":"E2E-02","ok":true},{"id":"E2E-03","ok":true},{"id":"E2E-04","ok":true},{"id":"E2E-05","ok":true},{"id":"E2E-06","ok":true},{"id":"E2E-07","ok":true},{"id":"E2E-08","ok":true},{"id":"E2E-09","ok":true},{"id":"E2E-10","ok":true},{"id":"E2E-11","ok":true},{"id":"E2E-12","ok":true},{"id":"E2E-13","ok":true},{"id":"E2E-14","ok":true}]}
+E2E_EXIT=0
