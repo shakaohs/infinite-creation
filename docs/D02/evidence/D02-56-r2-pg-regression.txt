@@ -1,0 +1,21 @@
+# D02-56-R2 · PostgreSQL 既有专项回归（D56 / D56-R1 / D55-R1 / D55 / D54-R1 / D54 / D53 / 投影 / 锁）· 取证
+# 本轮零生产代码改动（仅新增测试与证据），所有专项应为回归通过
+
+D56-PG-RESULT {"total":8,"pass":8,"fail":0,"ok":true}
+D56_EXIT=0
+D56-R1-PG-RESULT {"total":5,"pass":5,"fail":0,"ok":true}
+D56R1_EXIT=0
+D55-R1-PG-RESULT 10/10 PASS
+D55R1_EXIT=0
+D55-PG-RESULT 8/8 PASS
+D55_EXIT=0
+D54R1_EXIT=0
+D54_EXIT=0
+D53_EXIT=0
+PROJ_EXIT=0
+LOCK_EXIT=0
+SUMMARIES: D56R2=0 D56=0 D56R1=0 D55R1=0 D55=0 D54R1=0 D54=0 D53=0 PROJ=0 LOCK=0
+
+## 投影 / 锁 汇总字段
+投影: "total":13,"pass":13,"fail":0,"ok":true
+项目锁: "total":19,"pass":19,"fail":0,"ok":true

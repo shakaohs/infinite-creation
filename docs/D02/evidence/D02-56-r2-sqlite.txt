@@ -1,0 +1,21 @@
+# D02-56-R2 · SQLite 证据调查专项（12 条，按数据来源标注）· 取证
+# 命令：IC_DATA_DIR=<tmp> node --test --test-force-exit tests/d02-56-r2-orphan-evidence.test.mjs
+# 退出码：0（12/12）
+# 标注：【正常】真实业务函数；【历史】正常路径留下的边界状态；【探针】人为构造的损坏/冲突数据
+
+ok 1 - R2-01【正常】deleteStoryShot 的 before 快照逐列等于删除前的真实行；失败则一起回滚
+ok 2 - R2-02【历史】改名 + 删镜留下的孤儿候选段：A2 只能证明"曾指向"，当前 clear 放行且不破坏数据
+ok 3 - R2-03【正常】同段多日志都会带 chapter_id/segment_id，但"只改指针"的更新不产日志
+ok 4 - R2-04【正常】投影把两镜合并成一段会改 story_shots.segment_id，但 change_logs 一条不增
+ok 5 - R2-05【探针】同一段被两章镜共享时，delete 日志不足以判定唯一归属
+ok 6 - R2-06【探针】库里直插的孤儿段（无 create 日志）无法证明归属，clear 放行且不破坏它
+ok 7 - R2-07【探针】delete 日志被抹掉 segment_id 后，无法再证明归属，且系统行为不因此改变
+ok 8 - R2-08【探针】删掉 A2 delete 日志后，孤儿段失去唯一证据；不得据此认定归属完整
+ok 9 - R2-09【正常】两章候选隔离：有候选的章被拒，另一章 clear 照常
+ok 10 - R2-10【历史】孤儿段在投影里以 blocked 保留，章内 idx 仍唯一（既有语义不变）
+ok 11 - R2-11【正常】候选保护拒绝前后，全部持久化表与完整 change_logs 逐行无差异
+ok 12 - R2-12【正常】legacy 删章照旧级联删候选；结构化删章遇候选仍拒绝
+# tests 12
+# pass 12
+# fail 0
+# skipped 0
