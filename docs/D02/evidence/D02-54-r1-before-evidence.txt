@@ -1,0 +1,27 @@
+# D02-54-R1 · 三项问题的「修复前」源码证据（取自基线 0406552）
+# 生成时间：2026-11-30 (CST)｜命令：git show 0406552:<path> | sed -n ...
+
+## 1) 镜号分配：以 existingMax 为阈值，不管本批内顺序（lib/core/storyboard-import.js）
+993:    cursor = Math.max(cursor, p.idx);
+996:  const existingMax = existing.reduce((m, s) => Math.max(m, Number(s.idx) || 0), 0);
+997:  const base = opts.replace === false ? existingMax : 0;
+1002:    if (!idx || idx <= base || used.has(idx)) { cursor += 1; idx = cursor; } else { cursor = Math.max(cursor, idx); }
+1367:    const existingMax = maxShotNo(projectId, chapter.id);
+1369:    let cursor = existingMax;
+1374:      if (want && want > existingMax && !used.has(want)) {
+1382:      cursor = Math.max(cursor, idx);
+
+## 旧算法在「本章最大 2，表内 5、4」上的推演（纯函数复算，无 DB）
+旧算法 => 5,4 (第2行 4 < 第1行 5 ⇒ 违反严格递增)
+新算法 => 5,6 (单调游标)
+
+## 2) 界面默认值：写死 replace=true / mergeSegments=true，且不认识 structured_spec
+28:  const [replace, setReplace] = useState(true);
+29:  const [createMissing, setCreateMissing] = useState(true);
+32:  const [mergeSegments, setMergeSegments] = useState(true);
+104:        { ...body, sheet: useSheet || undefined, dryRun: true, replace, createMissing, mergeSegments });
+119:        { ...body, sheet: sheet || undefined, replace, createMissing, mergeSegments });
+
+## 3) 活任务检查：只在 replace=true 时触发，结构化追加可绕过
+6:import { activeJobOfChapter } from '@/lib/agent/index.js';
+97:  if (replace && !dryRun && activeJobOfChapter(id, chapter.title)) {

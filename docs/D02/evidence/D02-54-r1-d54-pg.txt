@@ -1,0 +1,21 @@
+# D02-54-R1 · D54 既有 PG 专项回归（9 项）· 取证
+
+=== RUN 2: D54 既有专项 ===
+[INFO][2026-11-30T02:13:25.903Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T02:13:25.979Z] 投影段归属变更 {"project":"ecf42e27-ed67-4dda-9b66-1f1e335db20f","chapter":"aecc5924-ee81-4bbe-8455-28d848d4f87b","scope":"chapter","scenes":1,"shots":3,"sample":[{"story_shot_id":"54b547ec-b615-4aff-a462-d9b8a29cf5a5","segment_id":"seg_422c7eeaf33f555f2fd91f3ea5ed3a65"},{"story_shot_id":"d4e46677-6b7c-47b7-a0be-b4c533a031d8","segment_id":"seg_563dd06a2dff275a2e7bf3678851172e"},{"story_shot_id":"2877cffc-38e1-4847-98ef-936aa0d0ce8d","segment_id":"seg_878338dd4de2243031fb57a4a3b146de"}]}
+PASS  PG54-01  结构化导入 3 镜：镜号/场次身份/六类绑定/投影段一致  rows=3 binds=10 segs=3 voices=1
+[INFO][2026-11-30T02:13:26.002Z] 投影段归属变更 {"project":"5f8f1bfd-1d21-4f02-b2bd-55027df8fb1e","chapter":"ca19e8e3-a23d-4bc9-8b3c-4b8f9c266172","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"f7d5e767-dee4-4b17-ab0e-de686b47f988","segment_id":"seg_b21f0ab16d38d19040e17d1a77c787ec"},{"story_shot_id":"05ee9c8f-6fda-47b0-b0bb-9449ca35b466","segment_id":"seg_edceed5ffff4809a854b00bbfc919cf8"}]}
+[INFO][2026-11-30T02:13:26.017Z] 投影段归属变更 {"project":"5f8f1bfd-1d21-4f02-b2bd-55027df8fb1e","chapter":"ca19e8e3-a23d-4bc9-8b3c-4b8f9c266172","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"831f5df8-d67a-47d7-ade7-193c15e62c5f","segment_id":"seg_d385ec74be77734fc98de2a51f9861d7"}]}
+PASS  PG54-02  追加导入：既有镜保留、镜号顺延到章末、段数=3  rows=3 idx=1/2/3 segs=3
+PASS  PG54-03  资产无法解析 ⇒ IMPORT_ASSET_UNRESOLVED 且零变化  code=IMPORT_ASSET_UNRESOLVED same=true
+PASS  PG54-04  场次基线缺失 ⇒ IMPORT_SCENE_BASELINE_MISSING 且第一行也回滚  code=IMPORT_SCENE_BASELINE_MISSING row=2
+PASS  PG54-05  表内重复镜号 ⇒ IMPORT_DUPLICATE_SHOT_NO 且零写入  code=IMPORT_DUPLICATE_SHOT_NO
+PASS  PG54-06  投影阶段失败 ⇒ 镜/绑定/段一起回滚  code=CHAPTER_HAS_UNSCOPED_SHOTS segs=0
+(node:11328) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PG54-07  项目锁跨进程真实互斥：持有期间本进程 txProject 被阻塞  waited=1364ms child=released
+PASS  PG54-08  legacy 导入回归：写 shots、不碰 story_shots / shot_assets  written=2 shots=2 ss=0
+PASS  PG54-09  真实 HTTP 导入入口（结构化）：200 + 镜/段落库  status=200 written=2 segs=2
+
+D54-PG-RESULT 9/9 PASS
+D54_EXIT=0

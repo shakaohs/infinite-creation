@@ -25,6 +25,12 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
   // 一份 xlsx 里常分多张表（EP1 一张、EP2 一张）：必须能选，否则只会取到行数最多的那张
   const [sheet, setSheet] = useState('');
   const [busy, setBusy] = useState('');
+  // 项目是「结构化（Stage 3）」还是 legacy，决定整块导入参数（D54-R1-02）：
+  //   structured=true  → 只追加、不合并（核心只接受这两个值，否则 400）
+  //   structured=false → 历史行为：整章替换 + 合并成生成段
+  // null = 还没识别出来（或正在切项目）：这期间**不允许预览/提交**，避免拿上一个项目的开关值去打接口。
+  const [structured, setStructured] = useState(null);
+  const [modeError, setModeError] = useState(false);
   const [replace, setReplace] = useState(true);
   const [createMissing, setCreateMissing] = useState(true);
   // 默认合并：分镜表是「碎镜」（2–8 秒一镜），直接投喂会让段数翻几倍、段缝风险成倍上升。
@@ -37,6 +43,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
   // 两者混用会得到「章节不存在」，所以这里统一存 id，标题只用于显示。
   const [target, setTarget] = useState('');
 
+  // ① 章节列表（决定导入到哪一章）
   useEffect(() => {
     if (!open) return;
     api.get('/api/projects/' + projectId + '/chapters')
@@ -51,6 +58,38 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
       })
       .catch(() => {});
   }, [open, projectId]);
+
+  // ② 导入模式：问服务端要（同一个导入路由的 GET），界面不自己判断项目类型。
+  //    为什么不在前端读项目字段：项目是结构化还是 legacy 只有一个来源，界面再存一份就是
+  //    第二套状态源；而且 app/ 里出现那个字段字面量会破坏「默认值只由服务层给」的既有约束。
+  //    structured=null 表示"还没问到"：这期间禁止预览与提交，避免带上一个项目的开关值。
+  useEffect(() => {
+    if (!open) return;
+    setStructured(null);
+    setPreview(null);
+    setModeError(false);
+    if (!target) return;
+    api.get('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import')
+      .then((m) => {
+        setStructured(!!m?.structured);
+        // 默认值也由服务端给：结构化 = 追加 + 不合并；legacy = 整章替换 + 合并（历史行为）。
+        setReplace(!!(m?.defaults && m.defaults.replace));
+        setMergeSegments(!!(m?.defaults && m.defaults.mergeSegments));
+      })
+      .catch(() => {
+        // 取不到就保持"未知"（预览/提交禁用）+ 明确提示，不猜、也不悄悄按 legacy 跑。
+        setModeError(true);
+      });
+  }, [open, projectId, target]);
+
+  // 预览与正式导入必须用**同一份**参数：以前两处各写一遍，改一处漏一处就会出现
+  // 「预览通过、导入被拒」。结构化分支在这里硬锁 replace=false / mergeSegments=false，
+  // 即便某个 state 被别的路径改脏，也不会把 replace=true 发出去。
+  const importParams = () => (structured === true
+    ? { replace: false, createMissing, mergeSegments: false }
+    : { replace, createMissing, mergeSegments });
+
+
 
   const reset = () => {
     setFileName(''); setPayload(null); setPasted(''); setPreview(null); setBusy(''); setSheet('');
@@ -98,10 +137,11 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
     const body = payload || (pasted.trim() ? { table: pasted } : null);
     if (!body) { toast.error('先选择文件或粘贴表格'); return; }
     if (!target) { toast.error('先选择要导入的章节'); return; }
+    if (structured === null) { toast.error('正在识别项目类型，请稍候再试'); return; }
     setBusy('解析中…');
     try {
       const r = await api.post('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import',
-        { ...body, sheet: useSheet || undefined, dryRun: true, replace, createMissing, mergeSegments });
+        { ...body, sheet: useSheet || undefined, dryRun: true, ...importParams() });
       setPreview(r);
       if (!r.total) toast.error('没有解析出任何分镜行');
     } catch (e) {
@@ -113,10 +153,11 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
   async function doImport() {
     const body = payload || (pasted.trim() ? { table: pasted } : null);
     if (!body) return;
+    if (structured === null) { toast.error('正在识别项目类型，请稍候再试'); return; }
     setBusy('写入中…');
     try {
       const r = await api.post('/api/projects/' + projectId + '/chapters/' + encodeURIComponent(target) + '/storyboard/import',
-        { ...body, sheet: sheet || undefined, replace, createMissing, mergeSegments });
+        { ...body, sheet: sheet || undefined, ...importParams() });
       toast.success('已导入 ' + r.written + ' 条分镜' + (r.created?.length ? '，新建资产 ' + r.created.length + ' 个' : ''));
       reset();
       onClose();
@@ -157,7 +198,8 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
               📄 选择文件
             </Button>
             {fileName && <Chip size="sm" variant="flat">{fileName}</Chip>}
-            <Button size="sm" color="primary" variant="flat" onPress={() => doPreview()} isLoading={busy === '解析中…'} isDisabled={!!busy || (!payload && !pasted.trim())}>
+            <Button size="sm" color="primary" variant="flat" onPress={() => doPreview()} isLoading={busy === '解析中…'}
+              isDisabled={!!busy || structured === null || (!payload && !pasted.trim())}>
               解析预览
             </Button>
             {preview && <Button size="sm" variant="light" onPress={reset} isDisabled={!!busy}>清除</Button>}
@@ -173,13 +215,33 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
             description="xlsx 不必粘贴，直接选文件即可（服务端会把工作表解成表格）。"
           />
 
-          <div className="row" style={{ gap: 20, flexWrap: 'wrap' }}>
-            <Switch size="sm" isSelected={replace} onValueChange={setReplace}>整章替换（关闭=追加到末尾）</Switch>
-            <Switch size="sm" isSelected={createMissing} onValueChange={setCreateMissing}>缺的资产自动创建</Switch>
-            <Switch size="sm" isSelected={mergeSegments} onValueChange={(v) => { setMergeSegments(v); setPreview(null); }}>
-              合并成生成段
+          <div className="row" style={{ gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
+            {structured === true && <Chip size="sm" color="secondary" variant="flat">结构化追加导入</Chip>}
+            {structured !== true && (
+              <Switch size="sm" isSelected={replace} onValueChange={setReplace} isDisabled={structured === null}>
+                整章替换（关闭=追加到末尾）
+              </Switch>
+            )}
+            <Switch size="sm" isSelected={createMissing} onValueChange={setCreateMissing} isDisabled={structured === null}>
+              缺的资产自动创建
             </Switch>
+            {structured !== true && (
+              <Switch size="sm" isSelected={mergeSegments} onValueChange={(v) => { setMergeSegments(v); setPreview(null); }} isDisabled={structured === null}>
+                合并成生成段
+              </Switch>
+            )}
           </div>
+          {modeError && (
+            <div style={{ fontSize: 12, color: '#f31260' }}>
+              读取导入模式失败，暂时不能预览或导入；请切换章节重试（不会按旧模式硬发请求）。
+            </div>
+          )}
+          {structured === true && (
+            <div className="muted" style={{ fontSize: 12 }}>
+              结构化项目：<b>一行 = 一个创作镜</b>（写入故事镜表并按 role 绑定真实资产），
+              生成段由投影器统一生成 —— 所以本模式只<b>追加</b>（不删既有镜）、也<b>不在导入期合并</b>。
+            </div>
+          )}
 
           {busy && (
             <div className="row" style={{ gap: 8, alignItems: 'center' }}><Spinner size="sm" /><span className="muted">{busy}</span></div>
@@ -188,7 +250,9 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
           {preview && (
             <div style={{ border: '1px solid var(--line, #2a2f3a)', borderRadius: 8, padding: 12 }}>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                <Chip size="sm" color="primary" variant="flat">解析到 {preview.total} 条{mergeSegments ? '生成段' : '分镜'}</Chip>
+                <Chip size="sm" color="primary" variant="flat">
+                  解析到 {preview.total} 条{structured === true ? '创作镜' : (mergeSegments ? '生成段' : '分镜')}
+                </Chip>
                 <Chip size="sm" variant="flat">总时长 {fmtDur(preview.shots)}</Chip>
                 <Chip size="sm" variant="flat">格式 {preview.format}</Chip>
                 {preview.used && <Chip size="sm" variant="flat">工作表 {preview.used}</Chip>}
@@ -238,7 +302,7 @@ export default function StoryboardImport({ projectId, chapter, open, onClose, on
         </ModalBody>
         <ModalFooter>
           <Button variant="light" onPress={close} isDisabled={!!busy}>取消</Button>
-          <Button color="primary" onPress={doImport} isDisabled={!preview || !!busy}>
+          <Button color="primary" onPress={doImport} isDisabled={!preview || !!busy || structured === null}>
             确认导入 {preview ? preview.total + ' 条' : ''}
           </Button>
         </ModalFooter>

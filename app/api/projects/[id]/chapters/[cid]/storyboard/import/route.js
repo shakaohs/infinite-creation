@@ -7,6 +7,33 @@ import { activeJobOfChapter } from '@/lib/agent/index.js';
 
 export const dynamic = 'force-dynamic';
 
+// 导入模式（D54-R1-02）：界面打开导入框时先问这里要「能不能替换/合并且默认值是什么」。
+//
+// 为什么由服务端给：项目是结构化还是 legacy 只有一个来源（项目表的那个标记列，经
+// `isStructuredSpec` 读取），界面不该自己再存一份、更不该拿字段名去做判断
+// （D02-03 V3 D-05 的「默认值只能由服务层给」同样适用于导入参数）。
+// 这样界面没有第二套项目类型状态源，也不会出现「前端以为能整章替换、后端明确拒绝」的错位。
+export async function GET(_req, { params }) {
+  const { id, cid } = await params;
+  if (!Projects.get(id)) return NextResponse.json({ error: '项目不存在' }, { status: 404 });
+  const chapter = Chapters.get(cid)
+    || Chapters.list(id).find((c) => c.title === cid || c.title === decodeURIComponent(String(cid || '')));
+  if (!chapter || chapter.project_id !== id) return NextResponse.json({ error: '章节不存在' }, { status: 404 });
+
+  const structured = isStructuredSpec(id);
+  return NextResponse.json({
+    projectId: id,
+    chapterId: chapter.id,
+    structured,
+    // 结构化只支持「追加 + 不合并」（D54-04）；legacy 保持历史默认（整章替换 + 合并）。
+    defaults: structured
+      ? { replace: false, mergeSegments: false }
+      : { replace: true, mergeSegments: true },
+    replaceSupported: !structured,
+    mergeSegmentsSupported: !structured,
+  });
+}
+
 // 分镜表批量导入：把用户手上的分镜表一次性变成本章分镜。
 // 支持三种送法（都在这里归一成「表格文本」再进 importStoryboard）：
 //   ① JSON { table }            —— 前端粘贴 / 已有的文本
@@ -93,14 +120,29 @@ export async function POST(req, { params }) {
   const dryRun = body?.dryRun === true;
   const replace = body?.replace !== false;
 
-  // 整章替换会删掉本章已渲染的分镜：有任务在跑时先挡住（与整章写入接口同口径）
-  if (replace && !dryRun && activeJobOfChapter(id, chapter.title)) {
-    return NextResponse.json({ error: '本章正在运行任务，运行中不可整章替换分镜；请等任务结束或改选「追加导入」' }, { status: 409 });
-  }
-
   // 双轨分流（D54-03）：结构化项目只走 Stage 3 导入链（story_shots + shot_assets + 投影），
   // 绝不进 legacy `Shots.create/remove`；legacy 项目保持原有路径一字不动。
+  // 声明位置必须早于下面的活任务检查 —— 那条检查要按它分流（D54-R1-03）。
   const structured = isStructuredSpec(id);
+
+  // 运行中任务保护：
+  //   · replace=true（整章替换会删掉本章已渲染的分镜）—— legacy 原有口径，一字未改；
+  //   · 结构化追加（D54-R1-03）：追加虽然不删镜，但会改变**本章镜头集合与镜序**，而运行中的
+  //     job 可能已经读过快照/投影段。两者都会让"本次运行用的镜序"与库当前状态不一致，所以也拦。
+  //     仍然只在**正式导入**时拦：dry-run 是只读预览，没有理由挡住用户查看。
+  if (!dryRun) {
+    const active = activeJobOfChapter(id, chapter.title);
+    if (active && replace) {
+      return NextResponse.json({ error: '本章正在运行任务，运行中不可整章替换分镜；请等任务结束或改选「追加导入」' }, { status: 409 });
+    }
+    if (active && structured) {
+      return NextResponse.json({
+        error: '本章正在运行任务，运行中不可追加导入（会改变本章镜头集合与镜序）；请等当前任务结束后再导入',
+        code: 'CHAPTER_HAS_ACTIVE_JOB',
+        job: { id: active.id, status: active.status, type: active.type, phase: active.phase || '' },
+      }, { status: 409 });
+    }
+  }
 
   try {
     const run = () => (structured
