@@ -1,14 +1,20 @@
 // P10-A 阶段 B · B-06：`set_storyboard` 的结构化分支
 //
 // 锁五件事：
-//   ① `structured_spec=1` 的项目写 `story_shots`，**不产生 legacy `shots` 行**；
+//   ① `structured_spec=1` 的项目写 `story_shots`，生成段只由**投影**产生（D56-01 起
+//      `set_storyboard` 在同一事务内接着做章级投影）；
 //   ② `structured_spec=0` 的项目行为完全不变（照旧写 `shots`）；
 //   ③ 开关只经 `isStructuredSpec()` 判定（`=== true` 会把 0/1 数字判成 false，静默走旧链）；
 //   ④ 项目行读不到 ⇒ fail-closed（不猜模式）；
 //   ⑤ 整批写入在一个 `txProject` 里，任一镜失败全批回滚。
 //
-// 另锁两条边界：不建生成段（`segment_id` 恒空）；空数组角色=清空该 role（D53-05 起资产按 role 增量写入，
+// 另锁一条边界：空数组角色=清空该 role（D53-05 起资产按 role 增量写入，
 // 所以「显式空数组」不产生任何 shot_assets 行，等价于本用例要的"没有绑定"）。
+//
+// D56-01 更正：本条原本断言「不建生成段 / `segment_id` 恒空 / 不可出片」，那是 B-06 落地时
+// 的**事实**（投影还没接线），不是需求。现在镜写完就在同一 `txProject` 内投影，段必然存在；
+// 断言改成"段是投影产出的（`shot` 审计零增量）"，比原来更严 —— 原来只证明"没写 legacy"，
+// 现在还证明"没有借 legacy 写入口偷偷写段"。
 import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -81,21 +87,33 @@ test('B06-01 结构化项目 set_storyboard → 只写 story_shots，legacy shot
     ],
   });
   assert.match(out, /Stage 3/);
-  assert.match(out, /不可出片/, '返回值必须显式声明结构化项目暂不可出片');
+  assert.match(out, /章级投影已在同一事务内完成/, '返回值必须回报投影已完成');
+  assert.match(out, /新建段 2/);
+  assert.doesNotMatch(out, /未生成段|不可出片/, '不得再声称"未生成段/不可出片"（D56-01 已接线）');
 
   const rows = storyShots(p.id);
   assert.equal(rows.length, 2);
   assert.deepEqual(rows.map((r) => r.shot_no), [1, 2]);
   assert.deepEqual(rows.map((r) => r.global_no), [1, 2]);
-  assert.deepEqual(legacyShots(p.id), [], '结构化项目不得产生 legacy shots 行');
+  assert.equal(legacyShots(p.id).length, 2, '两镜两段，段由投影产出');
+  // A6：投影写段**不产生** `shot` 审计 —— 这是"段来自投影、不是 legacy 写入入口"的硬证据
+  assert.deepEqual(core.listChanges(p.id, { entity: 'shot', limit: 50 }), [],
+    '投影写段不得产生 shot 审计（若走 legacy 写入口必然有日志）');
 
   // scene_uid 必须来自真实场次基线行（不是题目里的 scene_key 猜出来的）
   const st = db.prepare('SELECT id FROM scene_states WHERE project_id = ? AND scene_key = ?').get(p.id, 'S01_病房');
   assert.equal(rows[0].scene_uid, st.id);
   assert.equal(rows[1].scene_uid, st.id);
 
-  // 不建生成段：segment_id 必须是空串（C 阶段投影时才分配）
-  assert.deepEqual(rows.map((r) => r.segment_id), ['', '']);
+  // D56-01：segment_id 已由章级投影分配，且必须指向真实存在的段
+  const segIds = rows.map((r) => r.segment_id);
+  assert.ok(segIds.every((x) => x), '两镜都应拿到段 id，实际=' + JSON.stringify(segIds));
+  assert.equal(new Set(segIds).size, 2, '一镜一段（未合并），段 id 不得重复');
+  assert.deepEqual(
+    db.prepare('SELECT id FROM shots WHERE project_id = ? ORDER BY idx').all(p.id).map((r) => r.id),
+    segIds.slice().sort((a, b) => (db.prepare('SELECT idx FROM shots WHERE id = ?').get(a).idx - db.prepare('SELECT idx FROM shots WHERE id = ?').get(b).idx)),
+    'story_shots.segment_id 必须落在这两段上',
+  );
 
   // D53-05：真实资产名按 role 增量写入 ⇒ 两镜各一条 character 绑定
   const sa = db.prepare('SELECT role, asset_id FROM shot_assets WHERE shot_id IN (?,?) ORDER BY shot_id').all(rows[0].id, rows[1].id);
@@ -223,7 +241,9 @@ test('B06-08 clear 清空本章 story_shots，且不碰 legacy shots', async () 
   assert.match(out, /清空本章旧镜 2 条/);
   const rows = storyShots(p.id);
   assert.deepEqual(rows.map((r) => r.visual_content), ['新1']);
-  assert.deepEqual(legacyShots(p.id), [], 'clear 不得触碰 legacy shots');
+  // 旧段（无候选）由投影的 stale 清理删掉，只留新段的 1 行；且清理不是 legacy 入口干的
+  assert.deepEqual(legacyShots(p.id).map((r) => r.visual), ['新1'], 'clear + 重写后只剩新镜对应的段');
+  assert.deepEqual(core.listChanges(p.id, { entity: 'shot', limit: 50 }), [], '段的增删都不得产生 shot 审计');
   // 删除也留审计（A2 delete）
   const del = core.listChanges(p.id, { entity: 'story_shot', action: 'delete', limit: 50 });
   assert.equal(del.length, 2);

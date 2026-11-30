@@ -71,7 +71,11 @@ test('D53-AG-01 set_storyboard：角色/道具/场景按 role 写入 shot_assets
   assert.ok(has(ss.id, 'character', heroA.id));
   assert.ok(has(ss.id, 'prop', prop.id));
   assert.ok(has(ss.id, 'scene', scene.id));
-  assert.equal(Shots.list(p.id).length, 0, '结构化项目不写 legacy shots');
+  // D56-01 起镜写完即投影：这里必然有 1 段（1 镜 1 段），但它是**投影**产出的 ——
+  // 判据不是"有没有行"，而是"有没有走 legacy 写入口"：`shot` 审计零增量。
+  assert.equal(Shots.list(p.id).length, 1, '1 镜 1 段，由章级投影建立');
+  assert.deepEqual(core.listChanges(p.id, { entity: 'shot', limit: 50 }), [],
+    '段不得由 legacy 写入口产生（否则必有 shot 审计）');
 });
 
 test('D53-AG-02 set_storyboard 二次提交只带角色：道具绑定不被清掉', async () => {

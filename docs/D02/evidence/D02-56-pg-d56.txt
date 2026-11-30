@@ -1,0 +1,36 @@
+# D02-56 · PostgreSQL 专项（Agent 整章写入 → 章级投影，8 项）· 取证
+# 服务端 PostgreSQL 16.9｜库 infinite_creation_test（脚本前置库名自检，不符 exit 2）｜端口 55433
+# 连接：走应用真实连接路径（IC_DB=postgres + DATABASE_URL），非 node:test 进程
+# 入口：真实 Agent 工具 runTool('set_storyboard')，不是只调 core 函数
+# 收尾：pg_ctl -m fast stop，server stopped｜D56_EXIT=0
+# 命令：PGHOST=127.0.0.1 PGPORT=55433 PGUSER=postgres PGDATABASE=infinite_creation_test node scripts/verify/tst-d56-pg.mjs
+
+=== RUN 1: D56 专项 ===
+[INFO][2026-11-30T03:32:31.453Z] 数据库驱动：PostgreSQL
+[INFO][2026-11-30T03:32:31.538Z] 投影段归属变更 {"project":"d4862640-175d-401c-8640-3674a9fe751c","chapter":"cbb2af55-a1ba-4e86-8b20-48543cbe41c7","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"42551279-0f59-4856-a603-9c1d54f85645","segment_id":"seg_509eba0ed86904d48b6691783c36ee01"},{"story_shot_id":"43c19d6a-4333-45d7-aba1-152f8751cbe1","segment_id":"seg_9cacf8901edccbeb184c201cda249fe2"}]}
+[INFO][2026-11-30T03:32:31.538Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"d4862640-175d-401c-8640-3674a9fe751c"}
+PASS  PGD56-01  单章 Agent 写入并投影：三表一致、映射正确、shot 审计 0  shots=2 segs=2 idx=1,2 shotLogs=0
+[INFO][2026-11-30T03:32:31.589Z] 投影段归属变更 {"project":"be0544a7-1798-4d3b-9847-b704aaeb466b","chapter":"11510a20-a75d-46d7-9562-47a270e4e95f","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"07e38223-9d31-4554-862f-1193633a845a","segment_id":"seg_1f26303f614318a6a1402315dd3c7c97"}]}
+[INFO][2026-11-30T03:32:31.589Z] 投影段归属变更 {"project":"be0544a7-1798-4d3b-9847-b704aaeb466b","chapter":"04f6e683-b72b-4f65-b3c4-c9f1f17947ba","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"b03babd3-b53a-4087-8529-3ac774de6158","segment_id":"seg_0a36f7717beac71df8d64f8c3483b08d"}]}
+[INFO][2026-11-30T03:32:31.589Z] 结构化分镜章级投影 {"chapters":["第1章","第2章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"be0544a7-1798-4d3b-9847-b704aaeb466b"}
+PASS  PGD56-02  两章同批：两章都投影，章节间不串  ch1=1(一章镜) ch2=1(二章镜)
+[INFO][2026-11-30T03:32:31.624Z] 投影段归属变更 {"project":"fbb98292-4809-4525-a6da-abef505cc953","chapter":"fc349e76-55d2-458e-919c-987e0b7a06a4","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"9e5cd3ce-a807-4d2a-aa5b-d35f00138e2f","segment_id":"seg_3a94c1aa2ba1f9c7a6611a1de01150b2"}]}
+[INFO][2026-11-30T03:32:31.625Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"fbb98292-4809-4525-a6da-abef505cc953"}
+PASS  PGD56-03  A3 与投影同事务：绑定成功时建段；资产非法时镜/绑定/段/审计一起回滚  bind=character/prop err=ASSET_NOT_FOUND ss=1/1 seg=1/1
+PASS  PGD56-04  第二章投影失败（未分场镜）⇒ 第一章镜/绑定/段/审计一并回滚  err=CHAPTER_HAS_UNSCOPED_SHOTS ss=1/1 ch1seg=0 logs=10/10
+[INFO][2026-11-30T03:32:31.715Z] 投影段归属变更 {"project":"2c4735e2-f5bc-44ec-82c8-0bd3fc41cacc","chapter":"b40d3030-fa58-47dd-8be4-ea152c386a87","scope":"chapter","scenes":1,"shots":1,"sample":[{"story_shot_id":"9db4c105-9702-49b1-a20e-fe6ba6ca2e19","segment_id":"seg_b20c45b6788f32c1fab09dc14a33a7f3"}]}
+[INFO][2026-11-30T03:32:31.715Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":1,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":1,"leftovers":0,"leftover_reindexed":0,"added":1,"cleared":0,"assetShots":1,"projectId":"2c4735e2-f5bc-44ec-82c8-0bd3fc41cacc"}
+PASS  PGD56-05  clear 遇候选 ⇒ CHAPTER_HAS_RENDER_CANDIDATES 且零写入  err=CHAPTER_HAS_RENDER_CANDIDATES ss=1 seg=1 logs=9/9
+(node:38260) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  PGD56-06  同项目两进程并发 Agent 写入：镜号 1..4 不重号、段 4 条、idx 唯一  childA=true childB=true shot_no=1,2,3,4 idx=1,2,3,4
+[INFO][2026-11-30T03:32:32.430Z] 投影段归属变更 {"project":"75c37dae-7c18-4812-94d8-06acfaf65879","chapter":"f7ec1a50-028c-4a9a-b590-4f87029ed0fc","scope":"chapter","scenes":1,"shots":2,"sample":[{"story_shot_id":"20371902-c57d-4c5f-b021-8415ca81467d","segment_id":"seg_b3469fcadcdf9dfa4ba2563de59a6fd3"},{"story_shot_id":"89851513-1474-46f7-9ec4-7f3b85772faa","segment_id":"seg_6f5d65636545b7490494630bad663b74"}]}
+[INFO][2026-11-30T03:32:32.430Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":2,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":2,"cleared":0,"assetShots":2,"projectId":"75c37dae-7c18-4812-94d8-06acfaf65879"}
+[INFO][2026-11-30T03:32:32.445Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":0,"updated":2,"unchanged":2,"deleted":0,"blocked":0,"conflicts":0,"units":2,"leftovers":0,"leftover_reindexed":0,"added":0,"cleared":0,"assetShots":2,"projectId":"75c37dae-7c18-4812-94d8-06acfaf65879"}
+PASS  PGD56-07  重复请求幂等：镜/段身份与审计条数不变  out=true logs=11/11
+[INFO][2026-11-30T03:32:32.494Z] 投影段归属变更 {"project":"2bce0e80-3220-4b9c-9c98-209d7319594e","chapter":"1a7eb146-6099-4238-845f-8e228f5994af","scope":"chapter","scenes":2,"shots":3,"sample":[{"story_shot_id":"1a7e4bc5-86f2-4990-b9f8-3bb708bae75c","segment_id":"seg_1026d8c3b7c895966ffa38b401b0ef86"},{"story_shot_id":"95c9e1d0-7bf6-4fb1-8797-caef21db9b96","segment_id":"seg_ce7716d11493b30cf6b79867f8a01ff6"},{"story_shot_id":"6c96566e-7f1d-423d-adf0-fd7c1343c425","segment_id":"seg_9492c41c587bfba4a17d63aa04b22099"}]}
+[INFO][2026-11-30T03:32:32.494Z] 结构化分镜章级投影 {"chapters":["第1章"],"created":3,"updated":0,"unchanged":0,"deleted":0,"blocked":0,"conflicts":0,"units":3,"leftovers":0,"leftover_reindexed":0,"added":3,"cleared":0,"assetShots":3,"projectId":"2bce0e80-3220-4b9c-9c98-209d7319594e"}
+PASS  PGD56-08  多场次章内 idx 唯一且段序 === 镜序  idx=1,2,3 visual=一,二,三
+
+D56-PG-RESULT {"total":8,"pass":8,"fail":0,"ok":true}
+D56_EXIT=0

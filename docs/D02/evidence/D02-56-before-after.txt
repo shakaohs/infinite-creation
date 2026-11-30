@@ -1,0 +1,37 @@
+# D02-56 · F5 缺口「修复前 / 修复后」对照（真跑，非推断）
+# 生成时间：2026-11-30 (CST)
+# 手法：git worktree 检出基线 a692fd4 到独立目录（不改工作区），同一探针脚本分别对两个版本跑一遍。
+
+## 1) 旧代码：writeStructuredStoryboard 内没有任何章级投影调用
+# 命令：git show a692fd4:lib/agent/tools.js | grep -n projectChapterUnits
+(无匹配 —— 章级投影从未被 Agent 调用)
+
+## 2) 旧代码的返回文案：明确宣称「未生成段 / 不可出片」
+# 命令：git show a692fd4:lib/agent/tools.js | sed -n '2481,2490p'
+  let out = '分镜已写入 Stage 3（新增 ' + added + '，更新 ' + updated + '）';
+  if (cleared) out += '；清空本章旧镜 ' + cleared + ' 条';
+  out += '。本阶段只写故事镜表（story_shots）：未生成段、未写 legacy shots。';
+  out += assetShots
+    ? '；资产引用按 role 增量写入 shot_assets（' + assetShots + ' 镜）'
+    : '；本次未提交任何资产引用（原有绑定保持不变）';
+  out += '。结构化项目此时**不可出片**，等阶段 C 投影后再走渲染。';
+  void ids;
+  return out;
+}
+
+## 3) 探针（临时脚本，不入库）：结构化项目 → set_storyboard 两镜 → 查 segment_id 与段行数
+#    命令：IC_ROOT=<root> IC_DATA_DIR=<tmp> node probe56-root.mjs
+
+--- 修复前（worktree @ a692fd4）---
+RETURN  : 分镜已写入 Stage 3（新增 2，更新 0）。本阶段只写故事镜表（story_shots）：未生成段、未写 legacy shots。；资产引用按 role 增量写入 shot_assets（2 镜）。结构化项目此时**不可出片**，等阶段 C 投影后再走渲染。
+SEG_IDS : [{"shot_no":1,"segment_id":""},{"shot_no":2,"segment_id":""}]
+SEG_ROWS: 0
+
+--- 修复后（HEAD 工作区）---
+RETURN  : 分镜已写入 Stage 3（新增 2，更新 0）；资产引用按 role 增量写入 shot_assets（2 镜）。章级投影已在同一事务内完成（1 章：第1章）：新建段 2、更新段 0、未变化段 0；生成段已建立，不再有"镜已写入但无段"的中间态。
+SEG_IDS : [{"shot_no":1,"segment_id":"seg_ad0557c5a87604a0b5098ea6bf781a92"},{"shot_no":2,"segment_id":"seg_f4a554e9dfe5f7ed9c6814ec404a9a6e"}]
+SEG_ROWS: 2
+
+## 4) 结论
+# 修复前：两镜 segment_id 全空、shots 0 行、返回文本自称「未生成段 / 不可出片」= F5 的中间态。
+# 修复后：两镜各自拿到段 id、shots 2 行、返回文本回报章级投影的创建/更新/未变化计数。
