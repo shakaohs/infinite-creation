@@ -13,7 +13,7 @@ const router = await import(pathToFileURL(path.join(ROOT, 'lib/agent/skill-route
 const subtasks = await import(pathToFileURL(path.join(ROOT, 'lib/agent/agent-subtasks.js')).href);
 
 test('H3 项目：总控 = forest-laoli-h3，提示词阶段不碰 sd-feed-engine', () => {
-  const b = router.resolveSkillBundle({ videoModel: 'h3', stage: 'feed', refSkill: 'forest-laoli-h3', refs: ['h3-format.md'] });
+  const b = router.resolveSkillBundle({ videoModel: 'h3', stage: 'feed', refSkill: 'forest-laoli-h3', refs: ['h3-format.md'], refSkill2: '' });
   assert.equal(b.controllerSkill, 'forest-laoli-h3');
   assert.equal(b.stageSkill, 'forest-laoli-h3');
   assert.equal(b.stageSkill.includes('sd-feed-engine'), false);
@@ -31,11 +31,23 @@ test('Seedance 项目：总控 = short-drama-director，提示词走 sd-feed-eng
   }
 });
 
-test('剧本固定 sd-script-engine，分镜固定 sd-storyboard-engine', () => {
-  assert.equal(router.resolveSkillBundle({ videoModel: 'h3', stage: 'script' }).stageSkill, 'sd-script-engine');
-  assert.equal(router.resolveSkillBundle({ videoModel: 'seedance25', stage: 'script' }).stageSkill, 'sd-script-engine');
-  assert.equal(router.resolveSkillBundle({ videoModel: 'h3', stage: 'storyboard' }).stageSkill, 'sd-storyboard-engine');
-  assert.equal(router.resolveSkillBundle({ videoModel: 'seedance25', stage: 'storyboard' }).stageSkill, 'sd-storyboard-engine');
+test('H3 三层全部用 forest-laoli-h3（不得混入 sd-* 子技能）', () => {
+  for (const stage of ['script', 'asset', 'storyboard', 'feed', 'audit']) {
+    const b = router.resolveSkillBundle({ videoModel: 'h3', stage });
+    assert.equal(b.controllerSkill, 'forest-laoli-h3', stage);
+    assert.equal(b.stageSkill, 'forest-laoli-h3', stage + ' 不该走 sd-*');
+    assert.equal(b.track, 'h3');
+  }
+});
+
+test('Seedance 三层用各自 sd-* 子技能，总控固定 short-drama-director', () => {
+  const cases = { script: 'sd-script-engine', asset: 'sd-asset-engine', storyboard: 'sd-storyboard-engine', feed: 'sd-feed-engine' };
+  for (const [stage, skill] of Object.entries(cases)) {
+    const b = router.resolveSkillBundle({ videoModel: 'seedance25', stage });
+    assert.equal(b.stageSkill, skill, stage);
+    assert.equal(b.controllerSkill, 'short-drama-director', stage);
+    assert.equal(b.track, 'seedance');
+  }
 });
 
 test('打戏只在明确类型时才条件叠加，不默认全量加载', () => {
@@ -47,8 +59,12 @@ test('打戏只在明确类型时才条件叠加，不默认全量加载', () =>
   assert.throws(() => router.resolveSkillBundle({ videoModel: 'h3', stage: 'storyboard', combatKind: 'nope' }), /未知打戏类型/);
 });
 
-test('未知视频模型 fail-closed（不许默认成 H3 或 Seedance）', () => {
+test('未知/缺失视频模型 fail-closed（不许默认成 H3）', () => {
   assert.throws(() => router.resolveSkillBundle({ videoModel: 'kling', stage: 'feed' }),
+    (e) => e.code === 'SKILL_ROUTE_UNKNOWN_MODEL');
+  assert.throws(() => router.resolveSkillBundle({ videoModel: '', stage: 'feed' }),
+    (e) => e.code === 'SKILL_ROUTE_MODEL_REQUIRED');
+  assert.throws(() => router.resolveSkillBundle({ videoModel: 'h3-max', stage: 'feed' }),
     (e) => e.code === 'SKILL_ROUTE_UNKNOWN_MODEL');
 });
 
@@ -71,6 +87,13 @@ test('创作子任务不再向模型开放 skill / skill_reference', () => {
     assert.equal(tools.includes('skill'), false, t + ' 仍可自由加载技能');
     assert.equal(tools.includes('skill_reference'), false, t + ' 仍可自由读 reference');
   }
+});
+
+test('H3 剧本/资产层加载自己的分层规则，不加载 sd-*', () => {
+  const a = router.resolveSkillBundle({ videoModel: 'h3', stage: 'script', refSkill: 'forest-laoli-h3', refs: ['script-layer.md'] });
+  assert.deepEqual(a.referenceFiles, ['forest-laoli-h3/references/script-layer.md']);
+  const c = router.resolveSkillBundle({ videoModel: 'h3', stage: 'asset', refSkill: 'forest-laoli-h3', refs: ['asset-layer.md'] });
+  assert.deepEqual(c.referenceFiles, ['forest-laoli-h3/references/asset-layer.md']);
 });
 
 test('日志摘要可追溯：controller / stage / refs / source', () => {
