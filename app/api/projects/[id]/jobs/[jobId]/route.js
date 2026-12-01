@@ -20,6 +20,13 @@ export async function DELETE(_req, { params }) {
   if (!job || job.projectId !== id) return NextResponse.json({ error: '任务不存在' }, { status: 404 });
   const running = job.status === 'running';
   const queued = job.status === 'queued';
+  // Gate 等待态不是"已结束任务"：直接删会把待办和断点一起抹掉（D02-62-R1 §4.7）
+  if (['waiting_input', 'awaiting_confirmation', 'needs_repair'].includes(job.status)) {
+    return NextResponse.json({
+      error: '该任务正在等待你处理（Gate），请先在任务面板提交决定，或先取消任务再删除',
+      code: 'JOB_WAITING_GATE',
+    }, { status: 409 });
+  }
   if (running && !holdsRenderSlot(jobId)) {
     return NextResponse.json({ error: '该任务在请求内同步执行（不占渲染队列），无法删除记录，请等它结束' }, { status: 409 });
   }
