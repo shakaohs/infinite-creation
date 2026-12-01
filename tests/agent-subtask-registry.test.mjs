@@ -87,10 +87,14 @@ test('缺必读文件必须抛错，不能静默降级', () => {
   void spy;
 });
 
-test('非分镜任务不强制注入规则（不得把全流程技能塞进每个子任务）', () => {
+test('非分镜任务不注入分镜规则（但可注入自己的分层规则）', () => {
+  const storyboardRefs = ['h3-shot-grammar.md', 'camera-four-axis-h3.md', 'spatial-anchor-and-hold.md', 'checklist.md'];
   for (const t of ['chapter_analysis', 'scene_state', 'story_context', 'asset_design', 'music_plan']) {
     const r = requiredRefsFor(t, 'h3');
-    assert.equal(r.refs.length, 0, t + ' 不应强制注入分镜规则');
+    for (const bad of storyboardRefs) assert.equal(r.refs.includes(bad), false, t + ' 不应注入分镜规则 ' + bad);
   }
+  // D02-61-R1 §3.3：H3 剧本层/资产层要有自己的分层规则，否则等于空手上阵
+  assert.deepEqual(requiredRefsFor('chapter_analysis', 'h3').refs, ['script-layer.md']);
+  assert.deepEqual(requiredRefsFor('asset_design', 'h3').refs, ['asset-layer.md']);
   assert.equal(toolsOf('chapter_analysis').includes('set_storyboard'), false);
 });

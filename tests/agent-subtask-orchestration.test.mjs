@@ -138,7 +138,8 @@ test('分镜任务真实注入 H3 八份规则（不是只传文件名）', asyn
   assert.ok(beat.injected.some((r) => r.includes('checklist.md')));
   // 非分镜任务不注入分镜规则（不许把全流程塞进每个子任务）
   const analysis = calls.find((c) => c.taskType === 'chapter_analysis');
-  assert.equal(analysis.injected.length, 0);
+  // H3 剧本层注入自己的 script-layer.md，但绝不能带分镜规则
+  assert.equal(analysis.injected.some((r) => /h3-shot-grammar|checklist|camera-four-axis/.test(r)), false);
 });
 
 test('断点续跑：第二次只跑未完成的，已完成任务不再调模型', async () => {
