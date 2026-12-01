@@ -27,6 +27,7 @@ import { useProjectProgress } from '../lib/hooks.js';
 import ChaptersPage from './ChaptersPage.jsx';
 import AssetsPage from './AssetsPage.jsx';
 import ShotsPage from './ShotsPage.jsx';
+import DirectorStoryboardPage from './DirectorStoryboardPage.jsx';
 import MusicPage from './MusicPage.jsx';
 import ExportsPage from './ExportsPage.jsx';
 import LogsPage from './LogsPage.jsx';
@@ -35,8 +36,9 @@ import WorkflowPage from './WorkflowPage.jsx';
 const TABS = [
   { key: 'workflow', label: '流程', icon: Workflow },
   { key: 'chapters', label: '章节管理', icon: BookOpen },
+  { key: 'director', label: '导演分镜', icon: Clapperboard },
   { key: 'assets', label: '素材库', icon: Palette },
-  { key: 'shots', label: '分镜审查', icon: Clapperboard },
+  { key: 'shots', label: '生成段审查', icon: Film },
   { key: 'music', label: '背景音乐', icon: Music4 },
   { key: 'exports', label: '成片', icon: Film },
   { key: 'logs', label: '运行日志', icon: ScrollText },
@@ -419,8 +421,32 @@ export default function ProjectWorkspace({ id, initialTab = 'chapters', onBack, 
 
       <ProgressPanel progress={progress} activeJob={runningJob} />
 
-      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="flex h-fit flex-col gap-3 lg:sticky lg:top-[86px]">
+      {pview === 'director' ? (
+        // 导演分镜是全屏工作台：把左侧 Workspace 导航收成一行横向标签，把宽度让给三栏
+        <nav className="panel flex flex-wrap items-center gap-1 p-1.5">
+          {visibleTabs.map((t) => {
+            const Icon = t.icon;
+            const active = pview === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setTab(t.key)}
+                className={clsx(
+                  'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] transition-colors',
+                  active ? 'bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] text-[var(--accent)]' : 'text-[var(--fg-3)] hover:bg-white/[0.05] hover:text-[var(--fg)]',
+                )}
+              >
+                <Icon size={14} />
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+      ) : null}
+
+      <div className={clsx('grid gap-5', pview !== 'director' && 'lg:grid-cols-[220px_minmax(0,1fr)]')}>
+        <aside className={clsx('flex h-fit flex-col gap-3 lg:sticky lg:top-[86px]', pview === 'director' && 'hidden')}>
           <nav className="panel p-2">
             <p className="section-label px-2.5 pb-2 pt-2">Workspace</p>
             {visibleTabs.map((t) => {
@@ -513,6 +539,14 @@ export default function ProjectWorkspace({ id, initialTab = 'chapters', onBack, 
               onRun={run}
               onStop={stop}
               onGoLogs={() => setTab('logs')}
+            />
+          ) : null}
+          {pview === 'director' ? (
+            <DirectorStoryboardPage
+              projectId={id}
+              chapters={chapters}
+              onRefresh={loadProject}
+              readOnly={readOnly}
             />
           ) : null}
           {pview === 'assets' ? <AssetsPage projectId={id} jobs={jobsForSubject} onRefresh={loadProject} readOnly={readOnly} canEdit={canEdit} canGenerate={canGenerate} features={features} /> : null}

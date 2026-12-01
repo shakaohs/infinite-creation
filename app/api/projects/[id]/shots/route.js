@@ -19,7 +19,15 @@ export async function POST(req, { params }) {
   // 时长上限按项目视频模型（h3/2.0=15s，seedance25=30s）
   const videoModel = project.video_model;
   const body = await req.json().catch(() => ({}));
-  const { patch, errors } = pickShotFields(body, { videoModel });
+  // `story` 是导演工作台直接给的 Stage 3 原生列（景别/机位/运镜/构图/光位…），
+  // 不属于 legacy 分镜字段：先摘出来，别让 pickShotFields 把它当"白名单外字段"拒掉。
+  const stage3 = body && typeof body.story === 'object' && body.story ? body.story : {};
+  const forPick = { ...body };
+  delete forPick.story;
+  // `scene_uid` 同理：它是**场次身份**（地址参数），不是 legacy 分镜内容字段。
+  // 不摘出来会被 pickShotFields 判成"白名单外字段"，于是"带场次建镜"整体 400。
+  delete forPick.scene_uid;
+  const { patch, errors } = pickShotFields(forPick, { videoModel });
   if (errors.length) return NextResponse.json({ error: errors.join('；') }, { status: 400 });
 
   // 分镜按「章节标题」归属（shots.chapter 存标题，与 Chapters.remove 的级联口径一致）。
@@ -69,6 +77,8 @@ export async function POST(req, { params }) {
       projectId: id, chapterId: chRow.id, chapterTitle: chRow.title,
       sceneKey: String(patch.scene_name || '').trim() || 'default',
       sceneUid: String(body.scene_uid || ''), patch,
+      // 导演工作台创建时直接带的 Stage 3 原生列（景别/机位/运镜/构图/光位/动作时间…）
+      extra: stage3,
     };
     return withWriteContext('POST /api/projects/:id/shots (structured)', async () => {
       try {
