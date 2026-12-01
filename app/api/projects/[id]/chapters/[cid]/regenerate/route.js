@@ -47,7 +47,8 @@ export async function POST(req, { params }) {
   };
   const job = (() => {
     try {
-      return startCreateJob({ projectId: id, chapter: ch.title, onProgress: (patch) => broadcast(patch), beforeRun, renderDisabled: true });
+      // 这个入口刚刚清空过本章分镜，必须全量重拆：resume:false（否则会跳到"已完成"的子任务，导出一章空分镜）
+      return startCreateJob({ projectId: id, chapter: ch.title, onProgress: (patch) => broadcast(patch), beforeRun, renderDisabled: true, resume: false });
     } catch (e) {
       // 项目关闭自动生成剧本且本章剧本为空：重新拆分镜会被前置检查拦下，翻成 400 而不是 500
       if (e && e.code === 'SCRIPT_REQUIRED') return null;

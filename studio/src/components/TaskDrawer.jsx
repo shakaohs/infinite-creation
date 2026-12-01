@@ -1,9 +1,10 @@
-import { Ban, ClipboardList, ListChecks, Trash2 } from 'lucide-react';
+import { Ban, ClipboardList, ListChecks, Play, Trash2 } from 'lucide-react';
 import { Drawer } from './overlays.jsx';
 import { Badge, Button, EmptyState, Progress } from './ui.jsx';
 import { JobTypeIcon } from './visuals.jsx';
 import { jobStageLabel, jobStagePercent } from './ProgressPanel.jsx';
 import { CANCELLABLE, JOB_LABEL, JOB_STATUS_META, fmtDuration, fmtRelative } from '../lib/format.js';
+import { api } from '../lib/api.js';
 import GatePanel from './GatePanel.jsx';
 
 const KIND_LABEL = {
@@ -27,6 +28,7 @@ export default function TaskDrawer({
   onClearFinished,
   onCancel,
   onRemove,
+  onResumed,
 }) {
   // 每个任务在渲染队列里的排位（同一条流水线同时只会有一个等待中的渲染）
   // 管理员能拿到全局 items；普通用户只有自己的 mine。
@@ -100,6 +102,11 @@ export default function TaskDrawer({
           const cp = j.checkpoint || {};
           const chapterLabel = cp.chapter || (Array.isArray(cp.stages) ? cp.stages.join('、') : '');
           const canCancel = isActive && CANCELLABLE.has(j.type) && !readOnly;
+          // 可续跑：跑过章节编排器、有完成过的子任务、状态是可以接着跑的那种
+          const sub = cp.pipeline && cp.pipeline.subtasks ? Object.values(cp.pipeline.subtasks) : [];
+          const doneCount = sub.filter((x) => x && x.status === 'done').length;
+          const canResume = !readOnly && doneCount > 0
+            && ['cancelled', 'interrupted', 'failed', 'waiting_input', 'awaiting_confirmation', 'needs_repair'].includes(j.status);
           const canRemove = !readOnly && !(j.status === 'running' && !CANCELLABLE.has(j.type));
           return (
             <div key={j.id} className="panel-flat flex flex-col gap-2 p-3">
@@ -119,6 +126,25 @@ export default function TaskDrawer({
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5">
+                  {canResume ? (
+                    <Button
+                      variant="ghost"
+                      size="iconSm"
+                      aria-label="继续上次"
+                      title={'从断点继续（已完成 ' + doneCount + '/' + sub.length + ' 个子任务不会重跑）'}
+                      onClick={async () => {
+                        try {
+                          await api.post('/api/projects/' + j.projectId + '/jobs/' + j.id + '/resume', {});
+                          onResumed?.();
+                        } catch (e) {
+                          // 没有断点/还等着 Gate：把后端原话给出来，不吞
+                          window.alert(e.message);
+                        }
+                      }}
+                    >
+                      <Play size={13} />
+                    </Button>
+                  ) : null}
                   {canCancel ? (
                     <Button variant="ghost" size="iconSm" aria-label="取消任务" title="取消任务" onClick={() => onCancel(j.id)}>
                       <Ban size={13} />
@@ -170,6 +196,11 @@ export default function TaskDrawer({
                 })()
               ) : null}
 
+              {doneCount > 0 ? (
+                <p className="m-0 text-[10.5px] text-[var(--fg-4)]">
+                  断点：已完成 {doneCount}/{sub.length} 个子任务{canResume ? '，可从这里继续' : ''}
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-[var(--fg-4)]">
                 <span>{fmtRelative(j.startedAt)}</span>
                 {j.finishedAt ? <span>· 用时 {fmtDuration(j.startedAt, j.finishedAt)}</span> : null}
