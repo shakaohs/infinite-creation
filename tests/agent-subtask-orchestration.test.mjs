@@ -29,6 +29,8 @@ function mkProject() {
   core.setStructuredSpec(p.id, true);
   const ch = core.Chapters.list(p.id)[0];
   core.Chapters.update(ch.id, { title: '第1章 · 门口', script: SCRIPT });
+  // 场次基线：D02-62-R1 起全章校验会核 scene_key → scene_states，缺基线属于数据不完整
+  core.upsertSceneStates(p.id, [{ scene_key: 'S01' }, { scene_key: 'S02' }], { origin: 'test' });
   return { p, ch: core.Chapters.get(ch.id) };
 }
 
@@ -82,6 +84,10 @@ function makeStub(projectId, ch) {
       }
       return '节拍 ' + r + ' 已写';
     }
+    if (args.taskType === 'storyboard_audit') {
+      // 审计必须给结构化 findings：自然语言 PASS 会被判为"未通过"（D02-62-R1 §4.3）
+      return JSON.stringify({ findings: [] });
+    }
     return 'ok:' + args.taskType;
   };
   return { calls, runner };
@@ -133,7 +139,10 @@ test('分镜任务真实注入 H3 八份规则（不是只传文件名）', asyn
   await runChapterPipeline({ projectId: p.id, chapter: ch.title, jobId: job.id, runner });
 
   const beat = calls.find((c) => c.taskType === 'storyboard_beat');
-  assert.equal(beat.injected.length, 8, 'H3 分镜必须注入 8 份');
+  // D02-62-R1 §3.2：注入的不再只有 reference，还包括总控/阶段 SKILL.md 正文
+  assert.ok(beat.injected.includes('forest-laoli-h3/SKILL.md'), '必须注入 H3 总控正文');
+  const refOnly = beat.injected.filter((r) => r.includes('/references/'));
+  assert.equal(refOnly.length, 8, 'H3 分镜必须注入 8 份必读规则，实际 ' + refOnly.length);
   assert.ok(beat.injected.some((r) => r.includes('h3-shot-grammar.md')));
   assert.ok(beat.injected.some((r) => r.includes('checklist.md')));
   // 非分镜任务不注入分镜规则（不许把全流程塞进每个子任务）

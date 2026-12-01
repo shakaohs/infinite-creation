@@ -4,6 +4,7 @@ import { Badge, Button, EmptyState, Progress } from './ui.jsx';
 import { JobTypeIcon } from './visuals.jsx';
 import { jobStageLabel, jobStagePercent } from './ProgressPanel.jsx';
 import { CANCELLABLE, JOB_LABEL, JOB_STATUS_META, fmtDuration, fmtRelative } from '../lib/format.js';
+import GatePanel from './GatePanel.jsx';
 
 const KIND_LABEL = {
   t2i: '资产图', i2i: '资产图', image: '资产图',
@@ -92,6 +93,8 @@ export default function TaskDrawer({
       ) : (
         shownJobs.map((j) => {
           const meta = JOB_STATUS_META[j.status] || { label: j.status, tone: 'neutral' };
+          // Gate 等待态：不是在跑，但也不是结束——进度条不该出现，Gate 面板必须出现
+          const waiting = ['waiting_input', 'awaiting_confirmation', 'needs_repair'].includes(j.status);
           const isActive = j.status === 'running' || j.status === 'queued';
           const qi = queueByJob.get(j.id);
           const cp = j.checkpoint || {};
@@ -173,6 +176,7 @@ export default function TaskDrawer({
                 {j.phase ? <span className="truncate">· {j.phase}</span> : null}
               </div>
               {j.detail ? <p className="m-0 line-clamp-2 text-[11px] leading-relaxed text-[var(--fg-3)]">{j.detail}</p> : null}
+              {waiting ? <GatePanel projectId={j.projectId} jobId={j.id} status={j.status} /> : null}
               {j.error ? (
                 <p className="m-0 rounded-lg border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--danger)]">
                   {j.error}

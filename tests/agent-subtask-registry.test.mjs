@@ -11,13 +11,14 @@ process.env.IC_DATA_DIR = process.env.IC_DATA_DIR || fs.mkdtempSync(path.join(pr
 const mod = await import(pathToFileURL(path.join(ROOT, 'lib/agent/agent-subtasks.js')).href);
 const { SUBTASKS, subtaskOrder, toolsOf, requiredRefsFor, assertRefsAvailable, unknownToolRefs } = mod;
 
-test('注册表：8 个任务齐全且顺序固定', () => {
+test('注册表：9 个任务齐全且顺序固定', () => {
   assert.deepEqual(subtaskOrder(), [
     // D02-60-R1 A1：资产设定先于场次基线（场次基线要填真实场景资产 id）
+    // D02-62-R1 A1：新增 storyboard_audit，且它在 all beats 之后、video_prompt 之前
     'chapter_analysis', 'story_context', 'asset_design', 'scene_state',
-    'storyboard_plan', 'storyboard_beat', 'video_prompt', 'music_plan',
+    'storyboard_plan', 'storyboard_beat', 'storyboard_audit', 'video_prompt', 'music_plan',
   ]);
-  assert.equal(SUBTASKS.length, 8);
+  assert.equal(SUBTASKS.length, 9);
 });
 
 test('工具名全部存在于 TOOL_DEFINITIONS（不存在的名字加载时就该炸）', () => {

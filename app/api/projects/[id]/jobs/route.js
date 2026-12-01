@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Jobs, Shots, Assets, Chapters, projectDir, tx, deleteJobWithArchive } from '@/lib/core/index.js';
+import { Jobs, Shots, Assets, Chapters, projectDir, tx, deleteJobWithArchive, isActiveJobStatus } from '@/lib/core/index.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +33,8 @@ export async function GET(_req, { params }) {
 // 保证"删完之后仍能查出这批 task 是哪次流水线跑出来的"。日志文件在事务提交之后才删。
 export async function DELETE(_req, { params }) {
   const { id } = await params;
-  const finished = Jobs.list(id).filter((j) => j.status !== 'running' && j.status !== 'queued');
+  // Gate 等待态同样是「活动任务」：删掉记录等于把待办和断点一起丢了（D02-62-R1 §4.7）
+  const finished = Jobs.list(id).filter((j) => !isActiveJobStatus(j.status));
   const logs = [];
   tx(() => {
     for (const j of finished) {

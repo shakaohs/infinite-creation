@@ -116,4 +116,8 @@ export const JOB_STATUS_META = {
   failed: { label: '失败', tone: 'danger' },
   cancelled: { label: '已取消', tone: 'neutral' },
   interrupted: { label: '已中断', tone: 'neutral' },
+  // D02-62-R1 §5.3：Gate 等待态要能一眼看出"在等我"，不能显示成完成或失败
+  waiting_input: { label: '等待输入', tone: 'info' },
+  awaiting_confirmation: { label: '等待确认', tone: 'accent' },
+  needs_repair: { label: '待修复', tone: 'danger' },
 };
