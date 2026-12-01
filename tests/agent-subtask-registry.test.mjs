@@ -13,7 +13,8 @@ const { SUBTASKS, subtaskOrder, toolsOf, requiredRefsFor, assertRefsAvailable, u
 
 test('注册表：8 个任务齐全且顺序固定', () => {
   assert.deepEqual(subtaskOrder(), [
-    'chapter_analysis', 'scene_state', 'story_context', 'asset_design',
+    // D02-60-R1 A1：资产设定先于场次基线（场次基线要填真实场景资产 id）
+    'chapter_analysis', 'story_context', 'asset_design', 'scene_state',
     'storyboard_plan', 'storyboard_beat', 'video_prompt', 'music_plan',
   ]);
   assert.equal(SUBTASKS.length, 8);
