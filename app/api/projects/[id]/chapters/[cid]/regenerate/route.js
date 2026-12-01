@@ -1,6 +1,6 @@
 // SwotAtmk/infinite-creation · 开源地址 https://github.com/SwotAtmk/infinite-creation
 import { NextResponse } from 'next/server';
-import { legacyShotWrite, Chapters, Shots, withWriteContext } from '@/lib/core/index.js';
+import { legacyShotWrite, Chapters, Shots, withWriteContext, isStructuredSpec, clearChapterShots, listAuthoritativeShots } from '@/lib/core/index.js';
 import { startCreateJob, startChapterVideoJob } from '@/lib/agent/index.js';
 import { broadcast } from '@/lib/ws.js';
 
@@ -19,17 +19,32 @@ export async function POST(req, { params }) {
   const mode = url.searchParams.get('mode') === 'full' ? 'full' : 'videos';
   const ch = Chapters.get(cid);
   if (!ch || ch.project_id !== id) return NextResponse.json({ error: '章节不存在' }, { status: 404 });
-  const shots = Shots.list(id).filter((s) => s.chapter === ch.title);
+  // 结构化项目的"一镜"是 story_shots 一行，不是 legacy shots（段）。两套身份不能混用：
+  // 读/删都要按项目模式分派，否则 legacy 的 Shots.remove 在结构化项目上会被硬拒。
+  const structured = isStructuredSpec(id);
+  const shots = structured
+    ? []
+    : Shots.list(id).filter((s) => s.chapter === ch.title);
+  const structuredShots = structured ? listAuthoritativeShots(id).filter((r) => String(r.chapter_id) === String(ch.id)) : [];
   if (mode === 'videos') {
     const job = startChapterVideoJob({ projectId: id, chapter: ch.title, onProgress: (patch) => broadcast(patch) });
     return NextResponse.json({ reset: 0, chapter: ch.title, mode, job });
   }
-  const beforeRun = () => withWriteContext('job:regenerate-chapter-full', () => {
-    // 清空本章分镜 + 复位章节状态是两次写入：包一个写上下文，日志才不会退化成
-    // source='internal'、batch_id=''（那种日志无法按批定位 / 整批回滚）。
-    for (const s of shots) legacyShotWrite('DELETE /chapters/:cid/regenerate', () => Shots.remove(s.id));
-    Chapters.update(ch.id, { status: 'pending' });
-  });
+  const beforeRun = async () => {
+    // 结构化项目：删 story_shots（创作镜），段交给投影收拾；候选保护在 clearChapterShots 内整批判。
+    // legacy 项目：保持原来的 Shots.remove 路径不动。
+    if (structured) {
+      clearChapterShots({ projectId: id, chapterId: ch.id });
+      withWriteContext('job:regenerate-chapter-full', () => Chapters.update(ch.id, { status: 'pending' }));
+      return;
+    }
+    withWriteContext('job:regenerate-chapter-full', () => {
+      // 清空本章分镜 + 复位章节状态是两次写入：包一个写上下文，日志才不会退化成
+      // source='internal'、batch_id=''（那种日志无法按批定位 / 整批回滚）。
+      for (const s of shots) legacyShotWrite('DELETE /chapters/:cid/regenerate', () => Shots.remove(s.id));
+      Chapters.update(ch.id, { status: 'pending' });
+    });
+  };
   const job = (() => {
     try {
       return startCreateJob({ projectId: id, chapter: ch.title, onProgress: (patch) => broadcast(patch), beforeRun, renderDisabled: true });
@@ -40,5 +55,5 @@ export async function POST(req, { params }) {
     }
   })();
   if (!job) return NextResponse.json({ error: '本章还没有剧本，且项目未开启自动生成剧本；请先在章节「剧本」里编写/粘贴，或在项目设置中开启自动生成。' }, { status: 400 });
-  return NextResponse.json({ reset: shots.length, chapter: ch.title, mode, job });
+  return NextResponse.json({ reset: structured ? structuredShots.length : shots.length, chapter: ch.title, mode, structured, job });
 }

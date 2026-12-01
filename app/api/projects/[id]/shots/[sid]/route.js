@@ -13,6 +13,18 @@ export async function PATCH(req, { params }) {
   const body = await req.json().catch(() => ({}));
   const shot = Shots.get(sid);
   if (!shot || shot.project_id !== id) return NextResponse.json({ error: '分镜不存在' }, { status: 404 });
+  // 结构化项目里「段」是投影派生的产物，不能直接删（删段会连带丢掉段上候选的归属）。
+  // 这里必须给明确 409 + 正确入口，而不是让底层 Shots.remove 抛一个用户看不懂的写保护错。
+  {
+    const { isStructuredSpec } = await import('@/lib/core/index.js');
+    if (isStructuredSpec(id)) {
+      return NextResponse.json({
+        error: '结构化项目不能直接删生成段：请到「导演分镜」里删对应的创作镜（第 ' + shot.idx + ' 镜），生成段会由投影自动收拾',
+        code: 'STRUCTURED_SEGMENT_DELETE_FORBIDDEN',
+        segment_id: sid,
+      }, { status: 409 });
+    }
+  }
 
   // 时长上限按项目视频模型（h3/2.0=15s，seedance25=30s）
   const videoModel = Projects.get(id)?.video_model;
@@ -70,6 +82,18 @@ export async function DELETE(_req, { params }) {
   const { id, sid } = await params;
   const shot = Shots.get(sid);
   if (!shot || shot.project_id !== id) return NextResponse.json({ error: '分镜不存在' }, { status: 404 });
+  // 结构化项目里「段」是投影派生的产物，不能直接删（删段会连带丢掉段上候选的归属）。
+  // 这里必须给明确 409 + 正确入口，而不是让底层 Shots.remove 抛一个用户看不懂的写保护错。
+  {
+    const { isStructuredSpec } = await import('@/lib/core/index.js');
+    if (isStructuredSpec(id)) {
+      return NextResponse.json({
+        error: '结构化项目不能直接删生成段：请到「导演分镜」里删对应的创作镜（第 ' + shot.idx + ' 镜），生成段会由投影自动收拾',
+        code: 'STRUCTURED_SEGMENT_DELETE_FORBIDDEN',
+        segment_id: sid,
+      }, { status: 409 });
+    }
+  }
   // 运行中的任务持有这一行：删掉后它的回写（Shots.update）只会静默落空，
   // 于是「成片用的是旧分镜、分镜表里已经没有这条」。只挡同一章的任务。
   if (activeJobOfChapter(id, shot.chapter)) {
