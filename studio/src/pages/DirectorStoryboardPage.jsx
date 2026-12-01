@@ -423,9 +423,9 @@ export default function DirectorStoryboardPage({ projectId, chapters = [], onRef
         </div>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[196px_300px_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[164px_236px_minmax(0,1fr)]">
         {/* 左：章节 / 场次 */}
-        <aside className="flex h-fit flex-col gap-3">
+        <aside className="flex h-fit flex-col gap-3 lg:sticky lg:top-[74px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
           <div className="panel p-2">
             <p className="section-label px-2 pb-1.5 pt-1">章节</p>
             {(view?.chapters || []).map((c) => {
@@ -473,7 +473,7 @@ export default function DirectorStoryboardPage({ projectId, chapters = [], onRef
         </aside>
 
         {/* 中：镜列表 */}
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2 lg:sticky lg:top-[74px] lg:self-start">
           <div className="flex items-center gap-1.5">
             <Button variant="secondary" size="sm" className="flex-1" onClick={() => setCreateOpen(true)} disabled={!chapterId || readOnly}>
               <Plus size={14} /> 新建镜
@@ -563,124 +563,126 @@ export default function DirectorStoryboardPage({ projectId, chapters = [], onRef
                 </span>
               </div>
 
-              <div className="grid gap-3 2xl:grid-cols-2">
+              {/* 右栏按「窄列」设计：所有子网格最多两列，避免控件被压成空括号 */}
               <div className="flex flex-col gap-3">
-              <div className="panel flex flex-col gap-3 p-3.5">
-                <p className="section-label m-0">镜头</p>
-                <Field label="画面描述（这一镜拍什么）">
-                  <Textarea rows={3} value={draft.content.visual_content} onChange={(e) => setContent('visual_content', e.target.value)} placeholder="谁、在哪、做什么、朝向哪；不要写景别（景别在下面单列）" />
-                </Field>
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-                  <L label="景别"><Select size="sm" value={draft.content.shot_size} onChange={(v) => setContent('shot_size', v)} items={SHOT_SIZES.map(([value, label]) => ({ value, label }))} /></L>
-                  <L label="机位方向"><Select size="sm" value={draft.content.cam_direction} onChange={(v) => setContent('cam_direction', v)} items={CAM_DIRECTIONS.map(([value, label]) => ({ value, label }))} /></L>
-                  <L label="机位高度"><Select size="sm" value={draft.content.cam_height} onChange={(v) => setContent('cam_height', v)} items={CAM_HEIGHTS.map(([value, label]) => ({ value, label }))} /></L>
-                  <L label="运镜"><Select size="sm" value={draft.content.movement} onChange={(v) => setContent('movement', v)} items={MOVEMENTS.map(([value, label]) => ({ value, label }))} /></L>
-                  <L label="焦距 mm"><Input type="number" value={draft.content.lens_mm} onChange={(e) => setContent('lens_mm', e.target.value)} /></L>
-                  <L label="时长（秒）"><Input type="number" step="0.5" value={draft.content.story_duration} onChange={(e) => setContent('story_duration', e.target.value)} /></L>
-                  <L label="目的"><Select size="sm" value={draft.content.purpose} onChange={(v) => setContent('purpose', v)} items={PURPOSES.map(([value, label]) => ({ value, label }))} /></L>
-                  <L label="变速"><Select size="sm" value={draft.content.speed_ramp} onChange={(v) => setContent('speed_ramp', v)} items={SPEED_RAMPS.map(([value, label]) => ({ value, label }))} /></L>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Field label="构图"><Input value={draft.content.composition} onChange={(e) => setContent('composition', e.target.value)} placeholder="如：左三分，人物占画面左 1/3" /></Field>
-                  <Field label="光位"><Input value={draft.content.lighting} onChange={(e) => setContent('lighting', e.target.value)} placeholder="如：侧逆光，窗在右后" /></Field>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Field label="构图规则"><Input value={draft.content.composition_rule} onChange={(e) => setContent('composition_rule', e.target.value)} placeholder="如：低机位压迫式构图" /></Field>
-                  <Field label="运镜说明"><Input value={draft.content.cam_note} onChange={(e) => setContent('cam_note', e.target.value)} placeholder="一句话给提示词用的镜头说明" /></Field>
-                </div>
-                <label className="flex items-center gap-2 text-[11.5px] text-[var(--fg-3)]">
-                  <input type="checkbox" checked={!!draft.content.is_cut_point} onChange={(e) => setContent('is_cut_point', e.target.checked)} />
-                  这是切点（可与下一镜硬切，不做衔接）
-                </label>
-              </div>
-
-              <div className="panel flex flex-col gap-2.5 p-3.5">
-                <p className="section-label m-0">台词 / 旁白 / 声音</p>
-                <Field label="台词（保留原话，不改写）"><Textarea rows={2} value={draft.content.dialogue} onChange={(e) => setContent('dialogue', e.target.value)} /></Field>
-                <Field label="旁白"><Textarea rows={2} value={draft.content.narration} onChange={(e) => setContent('narration', e.target.value)} /></Field>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Field label="音效"><Input value={draft.content.sfx} onChange={(e) => setContent('sfx', e.target.value)} /></Field>
-                  <Field label="配乐提示"><Input value={draft.content.music_cue} onChange={(e) => setContent('music_cue', e.target.value)} /></Field>
-                </div>
-              </div>
-
-              </div>
-              <div className="flex flex-col gap-3">
-              <div className="panel flex flex-col gap-2.5 p-3.5">
-                <div className="flex items-center justify-between">
-                  <p className="section-label m-0">资产绑定</p>
-                  <span className="text-[10.5px] text-[var(--fg-4)]">绑定写 shot_assets（A3），不是 legacy 的 *_ids 列</span>
-                </div>
-                {ROLES.map(([role, roleLabel]) => {
-                  const list = assetsOf(role);
-                  return (
-                    <div key={role} className="flex flex-wrap items-center gap-1.5">
-                      <span className="w-10 shrink-0 text-[10.5px] text-[var(--fg-4)]">{roleLabel}</span>
-                      {list.length ? list.map((a) => (
-                        <Chip key={a.id} active={(draft.assets[role] || []).includes(a.id)} onClick={() => toggleRole(role, a.id)}>{a.name}</Chip>
-                      )) : <span className="text-[10.5px] text-[var(--fg-4)]">素材库没有{roleLabel}</span>}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="panel flex flex-col gap-2.5 p-3.5">
-                <div className="flex items-center justify-between">
-                  <p className="section-label m-0">人物站位（每角色一行）</p>
-                  <span className="text-[10.5px] text-[var(--fg-4)]">写 shot_blockings（A4）</span>
-                </div>
-                {(draft.assets.character || []).length ? (draft.assets.character || []).map((cid, idx) => {
-                  const row = draft.blockings.find((b) => b.character_id === cid) || { character_id: cid, position_abs: '', facing: '', gaze_target: '', posture: 'standing', in_frame: 1, distance_to_camera: '' };
-                  const ri = draft.blockings.findIndex((b) => b.character_id === cid);
-                  const set = (k, v) => {
-                    if (ri >= 0) setBlocking(ri, k, v);
-                    else setDraft((d) => (d ? { ...d, blockings: [...d.blockings, { ...row, [k]: v }] } : d));
-                  };
-                  return (
-                    <div key={cid} className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--line)] p-2 md:grid-cols-5">
-                      <div className="col-span-2 flex items-center gap-1.5 md:col-span-1">
-                        <span className="truncate text-[11.5px] text-[var(--fg)]">{assetName(cid)}</span>
-                      </div>
-                      <Input placeholder="绝对位置（左/右/前景）" value={row.position_abs} onChange={(e) => set('position_abs', e.target.value)} />
-                      <Input placeholder="朝向（朝镜头左）" value={row.facing} onChange={(e) => set('facing', e.target.value)} />
-                      <Input placeholder="视线目标" value={row.gaze_target} onChange={(e) => set('gaze_target', e.target.value)} />
-                      <Select size="sm" value={row.posture} onChange={(v) => set('posture', v)} items={POSTURES.map(([value, label]) => ({ value, label }))} />
-                    </div>
-                  );
-                }) : <p className="m-0 text-[11.5px] text-[var(--fg-4)]">先在上一块绑定人物，这里才会出现站位行。</p>}
-              </div>
-
-              <div className="panel flex flex-col gap-2.5 p-3.5">
-                <div className="flex items-center justify-between">
-                  <p className="section-label m-0">动作（含时间）</p>
-                  <Button
-                    variant="ghost" size="sm"
-                    onClick={() => setDraft((d) => (d ? { ...d, actions: [...d.actions, { actor_id: (d.assets.character || [])[0] || '', action_type: 'manipulation', tier: 'T1', t_from: 0, t_to: num(d.content.story_duration, 5), follow_through: '', recovery: '' }] } : d))}
-                  >
-                    <Plus size={12} /> 加一条
-                  </Button>
-                </div>
-                {draft.actions.length ? draft.actions.map((a, i) => (
-                  <div key={a.id || 'new' + i} className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--line)] p-2 md:grid-cols-7">
-                    <Select
-                      size="sm"
-                      value={a.actor_id}
-                      onChange={(v) => setAction(i, 'actor_id', v)}
-                      items={[{ value: '', label: '（无主体）' }, ...(draft.assets.character || []).map((id) => ({ value: id, label: assetName(id) }))]}
-                    />
-                    <Select size="sm" value={a.action_type} onChange={(v) => setAction(i, 'action_type', v)} items={ACTION_TYPES.map(([value, label]) => ({ value, label }))} />
-                    <Select size="sm" value={a.tier} onChange={(v) => setAction(i, 'tier', v)} items={TIERS.map(([value, label]) => ({ value, label }))} />
-                    <Input type="number" step="0.1" value={a.t_from} onChange={(e) => setAction(i, 't_from', e.target.value)} placeholder="起(s)" />
-                    <Input type="number" step="0.1" value={a.t_to} onChange={(e) => setAction(i, 't_to', e.target.value)} placeholder="止(s)" />
-                    <Input value={a.follow_through} onChange={(e) => setAction(i, 'follow_through', e.target.value)} placeholder="跟随" />
-                    <div className="flex items-center gap-1">
-                      <Input value={a.recovery} onChange={(e) => setAction(i, 'recovery', e.target.value)} placeholder="收势" />
-                      <Button variant="ghost" size="iconSm" title="删除这条动作" onClick={() => setDraft((d) => ({ ...d, actions: d.actions.filter((_, j) => j !== i) }))}><X size={12} /></Button>
-                    </div>
+                <div className="panel flex flex-col gap-3 p-3.5">
+                  <p className="section-label m-0">镜头</p>
+                  <Field label="画面描述（这一镜拍什么）">
+                    <Textarea rows={3} value={draft.content.visual_content} onChange={(e) => setContent('visual_content', e.target.value)} placeholder="谁、在哪、做什么、朝向哪；景别单独选，不要写在这里" />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <L label="景别"><Select size="sm" value={draft.content.shot_size} onChange={(v) => setContent('shot_size', v)} items={SHOT_SIZES.map(([value, label]) => ({ value, label }))} /></L>
+                    <L label="运镜"><Select size="sm" value={draft.content.movement} onChange={(v) => setContent('movement', v)} items={MOVEMENTS.map(([value, label]) => ({ value, label }))} /></L>
+                    <L label="机位方向"><Select size="sm" value={draft.content.cam_direction} onChange={(v) => setContent('cam_direction', v)} items={CAM_DIRECTIONS.map(([value, label]) => ({ value, label }))} /></L>
+                    <L label="机位高度"><Select size="sm" value={draft.content.cam_height} onChange={(v) => setContent('cam_height', v)} items={CAM_HEIGHTS.map(([value, label]) => ({ value, label }))} /></L>
+                    <L label="焦距 mm"><Input type="number" value={draft.content.lens_mm} onChange={(e) => setContent('lens_mm', e.target.value)} /></L>
+                    <L label="时长（秒）"><Input type="number" step="0.5" value={draft.content.story_duration} onChange={(e) => setContent('story_duration', e.target.value)} /></L>
+                    <L label="目的"><Select size="sm" value={draft.content.purpose} onChange={(v) => setContent('purpose', v)} items={PURPOSES.map(([value, label]) => ({ value, label }))} /></L>
+                    <L label="变速"><Select size="sm" value={draft.content.speed_ramp} onChange={(v) => setContent('speed_ramp', v)} items={SPEED_RAMPS.map(([value, label]) => ({ value, label }))} /></L>
                   </div>
-                )) : <p className="m-0 text-[11.5px] text-[var(--fg-4)]">还没有动作行。加一条，写清起止时间与主体。</p>}
-              </div>
-              </div>
+                  <Field label="光位"><Input value={draft.content.lighting} onChange={(e) => setContent('lighting', e.target.value)} placeholder="如：侧逆光，窗在右后" /></Field>
+                  <Field label="构图"><Input value={draft.content.composition} onChange={(e) => setContent('composition', e.target.value)} placeholder="如：左三分，人物占画面左 1/3" /></Field>
+                  <Field label="构图规则"><Input value={draft.content.composition_rule} onChange={(e) => setContent('composition_rule', e.target.value)} placeholder="如：低机位压迫式构图" /></Field>
+                  <Field label="运镜说明"><Input value={draft.content.cam_note} onChange={(e) => setContent('cam_note', e.target.value)} placeholder="一句话，给提示词用" /></Field>
+                  <label className="flex items-center gap-2 text-[11.5px] text-[var(--fg-3)]">
+                    <input type="checkbox" checked={!!draft.content.is_cut_point} onChange={(e) => setContent('is_cut_point', e.target.checked)} />
+                    这是切点（可与下一镜硬切，不做衔接）
+                  </label>
+                </div>
+
+                <div className="panel flex flex-col gap-2.5 p-3.5">
+                  <p className="section-label m-0">台词 / 旁白 / 声音</p>
+                  <Field label="台词（保留原话，不改写）"><Textarea rows={2} value={draft.content.dialogue} onChange={(e) => setContent('dialogue', e.target.value)} /></Field>
+                  <Field label="旁白"><Textarea rows={2} value={draft.content.narration} onChange={(e) => setContent('narration', e.target.value)} /></Field>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <L label="音效"><Input value={draft.content.sfx} onChange={(e) => setContent('sfx', e.target.value)} /></L>
+                    <L label="配乐提示"><Input value={draft.content.music_cue} onChange={(e) => setContent('music_cue', e.target.value)} /></L>
+                  </div>
+                </div>
+
+                <div className="panel flex flex-col gap-2 p-3.5">
+                  <p className="section-label m-0">资产绑定</p>
+                  <span className="text-[10.5px] leading-relaxed text-[var(--fg-4)]">写 shot_assets（A3）；场景在上一行按场次绑定，不在这里</span>
+                  {ROLES.map(([role, roleLabel]) => {
+                    const list = assetsOf(role);
+                    return (
+                      <div key={role} className="flex flex-col gap-1">
+                        <span className="text-[10.5px] text-[var(--fg-4)]">{roleLabel}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {list.length ? list.map((a) => (
+                            <Chip key={a.id} active={(draft.assets[role] || []).includes(a.id)} onClick={() => toggleRole(role, a.id)}>{a.name}</Chip>
+                          )) : <span className="text-[10.5px] text-[var(--fg-4)]">素材库没有{roleLabel}</span>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="panel flex flex-col gap-2 p-3.5">
+                  <p className="section-label m-0">人物站位</p>
+                  <span className="text-[10.5px] text-[var(--fg-4)]">写 shot_blockings（A4）；每绑定一个人物一行</span>
+                  {(draft.assets.character || []).length ? (draft.assets.character || []).map((cid) => {
+                    const row = draft.blockings.find((b) => b.character_id === cid) || { character_id: cid, position_abs: '', facing: '', gaze_target: '', posture: 'standing', in_frame: 1, distance_to_camera: '' };
+                    const ri = draft.blockings.findIndex((b) => b.character_id === cid);
+                    const set = (k, v) => {
+                      if (ri >= 0) setBlocking(ri, k, v);
+                      else setDraft((d) => (d ? { ...d, blockings: [...d.blockings, { ...row, [k]: v }] } : d));
+                    };
+                    return (
+                      <div key={cid} className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2">
+                        <div className="flex items-center justify-between">
+                          <span className="truncate text-[11.5px] font-medium text-[var(--fg)]">{assetName(cid)}</span>
+                          <label className="flex items-center gap-1 text-[10.5px] text-[var(--fg-4)]">
+                            <input type="checkbox" checked={Number(row.in_frame ?? 1) === 1} onChange={(e) => set('in_frame', e.target.checked ? 1 : 0)} />
+                            在画内
+                          </label>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <L label="位置"><Input value={row.position_abs} onChange={(e) => set('position_abs', e.target.value)} placeholder="左三分之一" /></L>
+                          <L label="朝向"><Input value={row.facing} onChange={(e) => set('facing', e.target.value)} placeholder="朝画面右侧" /></L>
+                          <L label="视线"><Input value={row.gaze_target} onChange={(e) => set('gaze_target', e.target.value)} placeholder="门外" /></L>
+                          <L label="体态"><Select size="sm" value={row.posture} onChange={(v) => set('posture', v)} items={POSTURES.map(([value, label]) => ({ value, label }))} /></L>
+                        </div>
+                      </div>
+                    );
+                  }) : <p className="m-0 text-[11.5px] text-[var(--fg-4)]">先在上面绑定人物，这里才会出现站位行。</p>}
+                </div>
+
+                <div className="panel flex flex-col gap-2 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <p className="section-label m-0">动作（含时间）</p>
+                    <Button
+                      variant="ghost" size="sm"
+                      onClick={() => setDraft((d) => (d ? { ...d, actions: [...d.actions, { actor_id: (d.assets.character || [])[0] || '', action_type: 'manipulation', tier: 'T1', t_from: 0, t_to: num(d.content.story_duration, 5), follow_through: '', recovery: '' }] } : d))}
+                    >
+                      <Plus size={12} /> 加一条
+                    </Button>
+                  </div>
+                  {draft.actions.length ? draft.actions.map((a, i) => (
+                    <div key={a.id || 'new' + i} className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10.5px] text-[var(--fg-4)]">动作 {i + 1}{a.id ? '' : '（未保存）'}</span>
+                        <Button variant="ghost" size="iconSm" title="删除这条动作" onClick={() => setDraft((d) => ({ ...d, actions: d.actions.filter((_, j) => j !== i) }))}><X size={12} /></Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <L label="主体">
+                          <Select
+                            size="sm"
+                            value={a.actor_id}
+                            onChange={(v) => setAction(i, 'actor_id', v)}
+                            items={[{ value: '', label: '（无主体）' }, ...(draft.assets.character || []).map((id) => ({ value: id, label: assetName(id) }))]}
+                          />
+                        </L>
+                        <L label="类型"><Select size="sm" value={a.action_type} onChange={(v) => setAction(i, 'action_type', v)} items={ACTION_TYPES.map(([value, label]) => ({ value, label }))} /></L>
+                        <L label="层级"><Select size="sm" value={a.tier} onChange={(v) => setAction(i, 'tier', v)} items={TIERS.map(([value, label]) => ({ value, label }))} /></L>
+                        <L label="起（秒）"><Input type="number" step="0.1" value={a.t_from} onChange={(e) => setAction(i, 't_from', e.target.value)} /></L>
+                        <L label="止（秒）"><Input type="number" step="0.1" value={a.t_to} onChange={(e) => setAction(i, 't_to', e.target.value)} /></L>
+                        <L label="跟随"><Input value={a.follow_through} onChange={(e) => setAction(i, 'follow_through', e.target.value)} /></L>
+                      </div>
+                      <L label="收势"><Input value={a.recovery} onChange={(e) => setAction(i, 'recovery', e.target.value)} /></L>
+                    </div>
+                  )) : <p className="m-0 text-[11.5px] text-[var(--fg-4)]">还没有动作行。加一条，写清起止时间与主体。</p>}
+                </div>
               </div>
             </div>
           )}
