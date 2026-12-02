@@ -177,3 +177,80 @@ E10 Seedance 送错内容 execution_error / E11 两套格式解析 / E12 并发�
 | 脚本有意升级 | `npm run skill-check:manifest` 重生成基线并提交 |
 | 环境检查缓存导致改动不生效 | 60s 后自动失效；或重启后端 |
 | 需要临时 A/B 导出 | `IC_EXPORT_BYPASS_CHECK=1 IC_ALLOW_CHECK_BYPASS=1` + `NODE_ENV=development` |
+
+---
+
+## 八、收尾五项（`e725e6d`）
+
+用户验收后指出五个口子，均已在原实现上收口，不重做 P0：
+
+| # | 问题 | 修法 | 回归测试 |
+|---|---|---|---|
+| 1 | 用户自定义 Python 失效后，装好便携运行时仍被失效路径挡住 | `detectPython(配置)` 失败 → 记录原因 → 按 bundled→system 再探测；**不改配置**，返回 `warnings.PYTHON_CUSTOM_INVALID_FALLBACK` | E13 |
+| 2 | `warning_review` 默认 `ok=true` | 新增 `decideWarnPolicy`：**默认阻断**；`skillCheck.warnAllowCodes` 逐码白名单，或 `warnPolicy:'allow'` 显式整体放行；无码 WARN 不得放行 | E15 |
+| 3 | bypass 可在普通 development 绕过 | 四条件全满足才生效：双开关 + `NODE_ENV=test` + `IC_DATA_DIR` 非仓库 `data/`；被拒时回传 `bypassRejected` | E8 / E8b |
+| 4 | 只校验主入口脚本 | 递归收集同目录本地模块（深度 3），`sd_core.py`/`audit_contract.py` 纳入基线；未登记→`LOCAL_MODULE_NOT_IN_MANIFEST`，不一致→`LOCAL_MODULE_SHA_MISMATCH` | E14 / E14b |
+| 5 | `CT\d` 通配豁免未来规则 | 白名单 `C31/CT1/CT2/CT4/CT5/CT6`（已核对脚本实际编号，无 CT3）；`CT7` 之类不豁免 | E16 |
+
+附带：并发单飞抽成可测的 `singleFlight()`——因为修复 1 之后"配置失效"不再必然进入安装分支，
+原来的并发用例失去了触发条件，改为直接测单飞原语本身。
+
+---
+
+## 九、P1 第一批进展：站位真实落库 + 确定性状态卡
+
+### 9.1 `blocking` 不再被丢弃
+
+施工前的事实：`writeStructuredStoryboard` 只映射 6 个字段，`blocking` 与 `sub_shots` 被直接丢掉；
+而提示词阶段（`tools.js` 的 feed 段）却按 `shot.blocking` 取"方位唯一权威"——
+于是结构化项目的站位永远是空的，这是"人物漂移"的根因之一。
+
+本批做的：
+
+1. 新增 `lib/core/render/blocking-parse.js`：把「角色名（位置 · 依托物 · 身后背景物 · 朝向 · 姿态 · 手头事务）；…；轴线锁定：…；位移仅限：…」
+   解析成 `shot_blockings` 行。按语义归类（姿态/手部/视线/朝向），位置三槽按原始顺序兜底。
+2. `writeStructuredStoryboard` 在**同一事务内**调用 `writeShotBlockings(shotId, rows)`；
+   角色名对不上资产的行**不猜 id**，进 `unparsed` 并在回执点名。
+3. **写后复核**：事务内重新 `SELECT COUNT(*) FROM shot_blockings WHERE shot_id=?`，
+   回执给出「写入 N 镜/M 条，复核 X 镜共 Y 条」；不一致时明确写「严重」。
+4. 解析不出任何角色 ⇒ `BLOCKING_UNPARSEABLE` **抛错回滚**，不会留下"有镜无站位"的半成品。
+5. `blocking` 为空 ⇒ 不阻断（局部更新不该失败），但回执点名"哪些镜没有站位声明"。
+
+测试 `tests/d02-65-p1-blocking.test.mjs` 6 条：正常落库字段对齐 / 复核数字 / 空值点名 /
+解析失败回滚 / 未知角色不猜 id / 重写整组替换。
+
+### 9.2 确定性状态卡
+
+新增 `lib/core/continuity/beat-state-card.js`：
+
+- 事实来源：`story_shots` + `shot_blockings` + `scene_states` + `shot_assets`，只读；
+- 每张卡带 `source`（哪张表出的哪类事实），缺失字段写 `null` 并进 `unknowns`；
+- `compactStateCard()` 给提示词用紧凑形态；
+- `chapter-pipeline` 的 `prevBeatEndState` 改为用它（原来只给最后一镜的 8 个画面字段，没有人物位置/朝向/手部）。
+
+测试 `tests/d02-65-p1-state-card.test.mjs` 5 条：字段与来源 / 场次基线与固定物 /
+缺失标 unknown / 无上一镜明确 unavailable / 随最后一镜变化。
+
+### 9.3 本批未做（必须说清，避免误读为 P1 完成）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| `sub_shots` 落库 | **未做，且当前无落点** | `story_shots` 无该列；`time_slices` 是结构化切片（from/to/kind/what），与 `sub_shots` 的自由文本时间轴不是同一形态。**不擅自加列/加表**，见 §9.4 |
+| 状态卡进 `storyboard_audit` 输入 | 未做 | 审计目前读 `shots` 全字段快照，尚未改读状态卡 |
+| "blocking 缺失即阻断进入提示词" | 未做 | 存量项目普遍没有 blocking，先做"落库 + 点名"，收紧门禁需要与存量数据的兼容策略 |
+| 独立审核的 findings 回传 | 未做 | 属第三批 P3 |
+
+### 9.4 需要你定的一件事：`sub_shots` 的落点
+
+三个候选，各自代价：
+
+| 方案 | 做法 | 代价 |
+|---|---|---|
+| A | 解析成 `story_shots.time_slices`（from/to/kind/what） | 复用现有列与 hash 口径，但要写一个"文本时间轴→结构化切片"的解析器；解析失败率高时会误阻断 |
+| B | 给 `story_shots` 加 `sub_shots` 列 | 最直接，但动冻结表（与 A-09 同批审批） |
+| C | 新表 `story_shot_subshots` | 不动冻结表，但新增一表，且投影/QC 依赖要跟着扩 |
+
+我的建议是 **A**：`time_slices` 本来就是"段内时间切片"，语义最接近，且不会再造第二套权威；
+如果真实稿件的时间轴写法稳定，解析器可以做到高覆盖，失败时按"未解析"明确报出而不是静默丢。
+
+**在你决定之前，`sub_shots` 维持"写入时明确报告未落库"，不静默丢弃、也不假装成功。**
