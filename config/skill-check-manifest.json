@@ -1,9 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-02T02:13:40.221Z",
+  "generatedAt": "2026-12-02T02:48:08.045Z",
   "scripts": {
     "forest-laoli-h3/scripts/h3_lint.py": "244cf97e2181d362d0a43ca56e3a561e7f52b614fdb562454e9567939968eae5",
     "forest-laoli-h3/scripts/h3_finalcheck.py": "78246166864938cfb569d1a783cd6a5c8855e130e5751f88fac3db8d8a52797c",
-    "short-drama-director/scripts/validate_prompt.py": "949cfd310dfc554bdce9ec3a06984678518174be01edbc0b6f5b6adb3eff7465"
+    "short-drama-director/scripts/validate_prompt.py": "949cfd310dfc554bdce9ec3a06984678518174be01edbc0b6f5b6adb3eff7465",
+    "short-drama-director/scripts/sd_core.py": "a6b83ad63c1dd5d2db199141268507d3c7ae0e9481531b9da16e1e271ffb2771",
+    "short-drama-director/scripts/audit_contract.py": "4c0118fc415d009afdac01525f5625a1d3251e300bbe5636d34d30d0be65f7d0"
   }
 }
