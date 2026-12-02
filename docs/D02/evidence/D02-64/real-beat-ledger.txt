@@ -1,0 +1,131 @@
+# D02-64 P0 真实运行证据（节拍 + 连续性审计）
+# 环境：deepseek-ai/DeepSeek-V4.1-Flash / SiliconFlow，独立临时 IC_DATA_DIR，未触碰 data/ic.db
+# 脚本：scripts/probe/d02-64-real-beat.mjs
+# 采集时间：2026-12-02T10:08:56+08:00
+
+===== 1. 节拍任务 metrics（storyboard_beat:beat_001）=====
+      "taskType": "storyboard_beat:beat_001",
+      "sessionId": "a56d121a-b623-470c-83cf-8143b04ea6c5",
+      "systemPromptChars": 82161,
+      "userPromptChars": 1494,
+      "injectedRefs": [
+        "forest-laoli-h3/SKILL.md",
+        "forest-laoli-h3/references/00-framework-adapter.md",
+        "forest-laoli-h3/references/pipeline.md",
+        "forest-laoli-h3/references/camera-four-axis-h3.md",
+        "forest-laoli-h3/references/h3-shot-grammar.md",
+        "forest-laoli-h3/references/spatial-anchor-and-hold.md",
+        "forest-laoli-h3/references/dialogue-density.md",
+        "forest-laoli-h3/references/checklist.md",
+        "forest-laoli-h3/references/h3-constraints-qc.md"
+      ],
+      "injectedChars": {
+        "skill": 15286,
+        "refs": 65529,
+        "total": 80815
+      },
+      "skillSignature": "forest-laoli-h3/SKILL.md#842eb5a50513e86c,forest-laoli-h3/references/00-framework-adapter.md#a580759e223fe008,forest-laoli-h3/references/camera-four-axis-h3.md#94912a18cab694f4,forest-laoli-h3/references/checklist.md#059ee62e105817d7,forest-laoli-h3/references/dialogue-density.md#0b4726249706076e,forest-laoli-h3/references/h3-constraints-qc.md#dae8d4998f0ffdff,forest-laoli-h3/references/h3-shot-grammar.md#f9951debc945b7b9,forest-laoli-h3/references/pipeline.md#7bc7a58a13803932,forest-laoli-h3/references/spatial-anchor-and-hold.md#23cb5fb900b63619",
+      "shotsWritten": 2,
+      "ms": 155835,
+      "usage": {
+        "source": "provider",
+        "granularity": "api-call",
+        "api_calls": 6,
+        "input_tokens": 14690,
+        "output_tokens": 10469,
+        "cache_read_input_tokens": 329216,
+        "cache_creation_input_tokens": 0,
+        "context_window": {
+          "value": 128000,
+          "source": "provider:modelUsage"
+        },
+        "compactions": 0,
+        "estimated": {
+          "estimator": "chars-mixed-1",
+          "request_parts": {
+            "skill": {
+              "chars": 81563,
+              "bytes": 148561,
+              "estimated_tokens": 43258,
+              "estimator": "chars-mixed-1"
+            },
+            "systemOther": {
+              "chars": 598,
+              "bytes": 1429,
+              "estimated_tokens": 428,
+              "estimator": "chars-mixed-1",
+              "derived": "system-total minus skill"
+            },
+            "toolSchema": {
+              "chars": 5839,
+              "bytes": 9146,
+              "estimated_tokens": 2632,
+              "estimator": "chars-mixed-1"
+            },
+            "userPrompt": {
+              "chars": 1494,
+
+===== 2. checkpoint.contextLedger =====
+    "contextLedger": {
+      "version": 1,
+      "estimator": "chars-mixed-1",
+      "sessions": [
+        {
+          "sessionId": "a56d121a-b623-470c-83cf-8143b04ea6c5",
+          "taskType": "storyboard_beat",
+          "taskId": "beat_001",
+          "granularity": "api-call",
+          "api_calls": 6,
+          "input_tokens": 14690,
+          "output_tokens": 10469,
+          "cache_read_input_tokens": 329216,
+          "cache_creation_input_tokens": 0,
+          "tool_result_chars": 1416,
+          "tool_result_estimated_tokens": 472,
+          "request_total_estimated_tokens": 47299,
+          "compactions": 0,
+          "context_window": {
+            "value": 128000,
+            "source": "provider:modelUsage"
+          },
+          "ledger_file": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\ic-d64-real-fZ293p\\projects\\e5ba30e9-b8cf-4c25-b8e9-ba44306c56ff\\logs\\context-ledger\\59c6f250-71a6-4101-9545-85999c82725d.jsonl"
+        }
+      ],
+      "totals": {
+        "api_calls": 6,
+        "input_tokens": 14690,
+        "output_tokens": 10469,
+        "cache_read_input_tokens": 329216,
+        "cache_creation_input_tokens": 0,
+        "tool_result_chars": 1416,
+        "tool_result_estimated_tokens": 472
+      },
+      "updatedAt": 1796176796790
+    }
+  },
+  "ledgerFiles": [
+
+===== 3. 逐事件账本（节拍 job 59c6f250）=====
+===== LEDGER 59c6f250-71a6-4101-9545-85999c82725d.jsonl (12 事件) =====
+request parts={"skill":{"chars":81563,"bytes":148561,"cjk_chars":28525,"other_chars":53038,"estimated_tokens":43258,"estimator":"chars-mixed-1"},"systemOther":{"chars":598,"bytes":1429,"cjk_chars":0,"other_chars":598,"estimated_tokens":428,"estimator":"chars-mixed-1","derived":"system-total minus skill"},"toolSchema":{"chars":5839,"bytes":9146,"cjk_chars":1398,"other_chars":4441,"estimated_tokens":2632,"estimator":"chars-mixed-1"},"userPrompt":{"chars":1494,"bytes":2037,"cjk_chars":236,"other_chars":1258,"estimated_tokens":586,"estimator":"chars-mixed-1"},"snapshot":{"chars":987,"bytes":1368,"cjk_chars":166,"other_chars":821,"estimated_tokens":395,"estimator":"chars-mixed-1"}}
+api#1 {"input_tokens":714,"output_tokens":76,"cache_read_input_tokens":49664,"cache_creation_input_tokens":0} historyEst=0
+api#2 {"input_tokens":2797,"output_tokens":190,"cache_read_input_tokens":49536,"cache_creation_input_tokens":0} historyEst=76
+tool list_shots chars=2 est=1
+tool get_project chars=932 est=274
+api#3 {"input_tokens":731,"output_tokens":8948,"cache_read_input_tokens":52224,"cache_creation_input_tokens":0} historyEst=541
+api#4 {"input_tokens":9197,"output_tokens":786,"cache_read_input_tokens":52864,"cache_creation_input_tokens":0} historyEst=9489
+tool set_storyboard chars=131 est=87
+api#5 {"input_tokens":1032,"output_tokens":29,"cache_read_input_tokens":61952,"cache_creation_input_tokens":0} historyEst=10362
+tool list_shots chars=351 est=110
+api#6 {"input_tokens":219,"output_tokens":440,"cache_read_input_tokens":62976,"cache_creation_input_tokens":0} historyEst=10501
+summary totals={"api_calls":6,"input_tokens":14690,"output_tokens":10469,"cache_read_input_tokens":329216,"cache_creation_input_tokens":0} cw={"value":128000,"source":"provider:modelUsage"} tools={"list_shots":{"count":2,"chars":353,"estimated_tokens":111},"get_project":{"count":1,"chars":932,"estimated_tokens":274},"set_storyboard":{"count":1,"chars":131,"estimated_tokens":87}}
+
+===== 4. 逐事件账本（审计 job 43de3689）=====
+===== LEDGER 43de3689-1819-41aa-b0d1-fd30e8582690.jsonl (7 事件) =====
+request parts={"skill":{"chars":43221,"bytes":75980,"cjk_chars":13716,"other_chars":29505,"estimated_tokens":21912,"estimator":"chars-mixed-1"},"systemOther":{"chars":845,"bytes":1934,"cjk_chars":0,"other_chars":845,"estimated_tokens":580,"estimator":"chars-mixed-1","derived":"system-total minus skill"},"toolSchema":{"chars":1752,"bytes":2536,"cjk_chars":345,"other_chars":1407,"estimated_tokens":736,"estimator":"chars-mixed-1"},"userPrompt":{"chars":3164,"bytes":3495,"cjk_chars":148,"other_chars":3016,"estimated_tokens":986,"estimator":"chars-mixed-1"},"snapshot":{"chars":2178,"bytes":2347,"cjk_chars":78,"other_chars":2100,"estimated_tokens":662,"estimator":"chars-mixed-1"}}
+api#1 {"input_tokens":26564,"output_tokens":2707,"cache_read_input_tokens":0,"cache_creation_input_tokens":0} historyEst=0
+api#2 {"input_tokens":4715,"output_tokens":41,"cache_read_input_tokens":25344,"cache_creation_input_tokens":0} historyEst=2707
+tool get_project chars=1231 est=368
+tool list_shots chars=351 est=110
+api#3 {"input_tokens":826,"output_tokens":6401,"cache_read_input_tokens":29952,"cache_creation_input_tokens":0} historyEst=3226
+summary totals={"api_calls":3,"input_tokens":32105,"output_tokens":9149,"cache_read_input_tokens":55296,"cache_creation_input_tokens":0} cw={"value":null,"source":"unavailable"} tools={"get_project":{"count":1,"chars":1231,"estimated_tokens":368},"list_shots":{"count":1,"chars":351,"estimated_tokens":110}}

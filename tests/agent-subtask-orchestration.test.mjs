@@ -186,6 +186,9 @@ test('metrics：真实大小可观测，usage 缺失标 unavailable', async () =
   for (const m of out.metrics) {
     assert.ok(m.systemPromptChars > 0 && m.userPromptChars > 0);
     assert.ok(m.sessionId);
-    assert.equal(m.usage, 'unavailable', 'stub 没有真实 usage 时必须标 unavailable，不许换算冒充');
+    // D02-64：usage 从字符串升级为结构化对象，但"没有真实值就不许编"这条不变。
+    assert.equal(m.usage.source, 'unavailable', 'stub 没有真实 usage 时必须标 unavailable，不许换算冒充');
+    assert.equal(m.usage.input_tokens, undefined, '不可用状态不得携带任何 token 数字');
+    assert.ok(m.usage.reason, '必须说明为什么不可用');
   }
 });
