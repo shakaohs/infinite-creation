@@ -1,0 +1,43 @@
+{
+  "jobId": "2e1bb47a-506d-4f11-8e34-edfad1f4d076",
+  "ms": 639371,
+  "status": "needs_repair",
+  "error": null,
+  "repair": null,
+  "findings": [],
+  "findingsMeta": null,
+  "gates": [
+    {
+      "gateId": "gate_666f3107c21e9e9815cc",
+      "projectId": "9eb495da-b81f-4348-ae38-915adb9e84b0",
+      "jobId": "2e1bb47a-506d-4f11-8e34-edfad1f4d076",
+      "chapter": "第1章",
+      "taskType": "storyboard_audit",
+      "taskId": "storyboard_audit",
+      "sessionId": "93733cd4-2e70-445d-9989-ad6a58f40227",
+      "skill": "forest-laoli-h3",
+      "kind": "needs_repair",
+      "status": "needs_repair",
+      "reason": "连续性审计发现 3 项阻断级问题：镜1 人物穿入户门洞；镜2 手部/道具事实自相矛盾；镜3→镜4 回看动作与朝向无过程跳变。需修复后复审。",
+      "detail": "阻断项（必须修复）：\n1) shot1：time_slices 0-2s「阿宁推门进来」+ locomotion，人物穿过入户门洞，违反 H3 H29（穿门洞/开口会导致人物半透明融化）；同时 blocking.position_abs 已是「门内左侧」，动作起点（门外）未声明，入户门开闭态也未锁。\n2) shot2：老周 blocking.hand_state=「沙发右侧扶手」，但 actions[0].end_state.hand=「报纸折起」、time_slices 也写「把报纸折起来」；同镜手部事实冲突，且报纸未出现在 blocking/visual/props/assets 中，属道具无约定出现。\n3) shot3→shot4：shot3 time_slices 2-4s「回头看客厅」未登记进 actions，且与 blocking.facing=「面向外」、gaze_target 为空冲突；shot4 与 beatBoundary 首帧仍是「面向外」且无转回过程，跨镜朝向跳变。shot3 仅有 0-2s locomotion 记录，2-4s 动作链缺项。\n\n非阻断 warning 已记录：shot3/4 visual_content 仍写「客厅夜景，暖光台灯」与 scene_key=阳台不符；shot2（阿宁）/shot3、4（老周）assets 与 blockings 人物不一一对应且未声明 in_frame=0；湿伞在 shot1 手持、shot3 突变为扶门框且无放下过程/未登记道具；shot1 阳台门为关闭态而 shot3/4 人物已在阳台门口且未声明门态/开门过程；shot1 老周、shot3/4 阿宁 gaze_target 缺失（beatBoundary 明确 unknowns=阿宁.gaze_target）；老周 shot1/2 重复「抬眼」；shot3 0-2s kind=hold 但实为 locomotion、shot4 kind=dialogue 但内容为无台词无动作静止。\n\n本任务为只读审计，未修改任何镜头。请修复阻断项后由独立会话复审。",
+      "requiredDecision": {
+        "options": [],
+        "fields": []
+      },
+      "affectedShotNos": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "checkpointHash": "7543c69cb084fee5de4fa2f7f3333f219453e95fd52c8d43205927c859a6fbef",
+      "inputHash": "7543c69cb084fee5de4fa2f7f3333f219453e95fd52c8d43205927c859a6fbef",
+      "createdAt": 1796189115561,
+      "resolvedAt": null,
+      "decision": null
+    }
+  ],
+  "pipeline": [
+    "storyboard_audit"
+  ]
+}

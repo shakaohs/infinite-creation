@@ -1,0 +1,58 @@
+# D02-65 R2 真实运行与界面冒烟
+
+## 1. 启动命令（本机实测）
+```
+# 后端（Next dev，独立构建目录，避免旧 .next 缓存被 Windows 占用）
+PORT=4610 BACKEND_PORT=4610 HOST=127.0.0.1 NEXT_DIST_DIR=.next-r2dev node server.js
+# 前端（Vite）
+cd studio && npx vite --port 4710 --host 127.0.0.1
+# 访问：http://127.0.0.1:4710/?mode=agent
+```
+
+> 首次尝试 PORT=4610 NEXT_DIST_DIR=.next-studio-dev 启动失败：Next 清理旧构建目录时被沙箱的
+> trash 垫片拦下（0x80070002），换全新目录即正常。这是环境问题，不是代码问题，已记录。
+
+## 2. 两个测试项目（真实库，界面可打开）
+```
+H3        : 9eb495da-b81f-4348-ae38-915adb9e84b0  4 镜 / 2 场次（客厅→阳台）/ 5 条站位 / 4 条动作
+Seedance25: 536e2dbb-71a9-48d1-b19b-305c9b43bc61  2 镜 / 1 场次 / 3 条站位 / 2 条动作 + 1 条位移限制
+```
+两个项目都含：对白镜（镜1/镜2）、纯静止镜（H3 镜4）、场景切换（H3 镜3 阳台）、
+结构化动作（locomotion/manipulation/expression）、时间轴 action/dialogue/hold。
+
+## 3. 真实模型调用（H3 连续性审计）
+```
+job: 2e1bb47a-506d-4f11-8e34-edfad1f4d076 | status: needs_repair | 用时: 639s
+gate: needs_repair | 涉及镜号: 1,2,3,4
+reason: 连续性审计发现 3 项阻断级问题：镜1 人物穿入户门洞；镜2 手部/道具事实自相矛盾；镜3→镜4 回看动作与朝向无过程跳变。需修复后复审。
+detail:
+阻断项（必须修复）：
+1) shot1：time_slices 0-2s「阿宁推门进来」+ locomotion，人物穿过入户门洞，违反 H3 H29（穿门洞/开口会导致人物半透明融化）；同时 blocking.position_abs 已是「门内左侧」，动作起点（门外）未声明，入户门开闭态也未锁。
+2) shot2：老周 blocking.hand_state=「沙发右侧扶手」，但 actions[0].end_state.hand=「报纸折起」、time_slices 也写「把报纸折起来」；同镜手部事实冲突，且报纸未出现在 blocking/visual/props/assets 中，属道具无约定出现。
+3) shot3→shot4：shot3 time_slices 2-4s「回头看客厅」未登记进 actions，且与 blocking.facing=「面向外」、gaze_target 为空冲突；shot4 与 beatBoundary 首帧仍是「面向外」且无转回过程，跨镜朝向跳变。shot3 仅有 0-2s locomotion 记录，2-4s 动作链缺项。
+
+非阻断 warning 已记录：shot3/4 visual_content 仍写「客厅夜景，暖光台灯」与 scene_key=阳台不符；shot2（阿宁）/shot3、4（老周）assets 与 blockings 人物不一一对应且未声明 in_frame=0；湿伞在 shot1 手持、shot3 突变为扶门框且无放下过程/未登记道具；shot1 阳台门为关闭态而 shot3/4 人物已在阳台门口且未声明门态/开门过程；shot1 老周、shot3/4 阿宁 gaze_target 缺失（beatBoundary 明确 unknowns=阿宁.gaze_target）；老周 shot1/2 重复「抬眼」；shot3 0-2s kind=hold 但实为 locomotion、shot4 kind=dialogue 但内容为无台词无动作静止。
+```
+模型（deepseek-ai/DeepSeek-V4.1-Flash）实际读到了结构化事实并给出 3 条阻断结论，
+说明「审计输入补结构化字段」这条链在生产模型上可用。
+
+## 4. 有限修复循环（同一生产代码，stub 模型）
+```
+job 7c5d9746：审计 1 条 blocking → 修复会话（独立 session）→ 重新审计仍 1 条 →
+判定 no-progress → 停止（不再跑第 2 轮）→ 生成 needs_repair Gate。
+checkpoint.repair = { rounds: 1, stopReason: 'no-progress' }
+finding.status = unresolved_stopped, attemptCount = 1
+```
+
+## 5. 界面冒烟（截图见同目录）
+```
+01-projects.png          项目列表：两个 R2 验收项目可见，无白屏
+02-director-storyboard.png 导演分镜工作台：4 段 / 场次客厅2阳台2 / 镜1-4 可选中，无报错
+03-gate-findings.png     任务抽屉：分镜审计统计（待处理1·已停止1·修复轮次1 no-progress）+ finding + Gate 选项
+04-real-audit-gate.png   同一抽屉：真实模型审计的 needs_repair（原因：3 项阻断级问题）
+```
+
+## 6. 已知限制
+- 位移限制的权威落点仍未定（本轮只把它变成可执行阻断 + 渲染拦截）
+- 合并段（一镜多拍）的端到端投影未做 E2E；默认仍是一镜一段
+- ComfyUI 未启动，出片链路本轮未验证（只验证到提示词/门禁层）

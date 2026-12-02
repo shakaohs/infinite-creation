@@ -1,0 +1,37 @@
+# D02-65 R2 环境检查与真实运行取证
+# 时间：2026-12-02T13:30:08+08:00
+
+===== 1. 运行时 =====
+node: v22.22.2  npm: 10.9.7
+package.json engines: null
+node_modules 包数: 269
+studio 依赖: 2 个目录项（vite 由根 node_modules 提供）
+
+===== 2. 端口 =====
+127.0.0.1:4610 54928
+127.0.0.1:4710 50380
+
+===== 3. 服务健康 =====
+backend /api/health: {"ok":true,"publicMode":false,"render":{"provider":"native","label":"本地 ComfyUI","concurrency":1,"configuredConcurrency":1,"queueEnabled":false}}
+frontend 4710: HTTP 200
+
+===== 4. 数据库 =====
+projects: 10 个
+R2 验收项目：
+  - 536e2dbb-71a9-48d1-b19b-305c9b43bc61 | R2 验收 · Seedance 2.5（分镜链路） | 镜 2 | 资产 4
+  - 9eb495da-b81f-4348-ae38-915adb9e84b0 | R2 验收 · H3（分镜链路） | 镜 4 | 资产 4
+
+===== 5. Skill 资源 =====
+skills 目录：26 个技能
+forest-laoli-h3 references：23 份
+short-drama-director references：43 份
+
+===== 6. Python 机检 =====
+脚本 validate_prompt.py：exists=true sha256匹配=true 本地模块=[sd_core,audit_contract] 第三方=[]
+自检：通过 — Seedance 机检脚本自检通过（--self-test exit 0）
+
+===== 运行时 =====
+平台：win32/x64
+便携 Python：D:\Agent无限创作 · 把你的故事变成亿帧画面\data\subtitle\python-runtime\python\python.exe（未安装）
+基线文件：D:\Agent无限创作 · 把你的故事变成亿帧画面\config\skill-check-manifest.json（存在）
+全部通过。

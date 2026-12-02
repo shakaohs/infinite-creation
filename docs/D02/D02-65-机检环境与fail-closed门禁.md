@@ -524,3 +524,59 @@ H3 与 Seedance 仍走各自 `requiredRefsFor` 的规则集，未混用。
 | 位移限制的**权威落点** | 仍需 schema 决策；本轮只把它变成"可执行阻断" |
 | 多镜分段（合并段）的端到端投影 | 逻辑已有（`formatBlockingStatementWithChanges`），生成段合并入口在导演工作台，未做 E2E |
 | `shot_actions` 的 `path_json` 由模型填写 | 目前可选字段，未强制；动作路径仍可由求解阶段补 |
+
+---
+
+## 十三、真实运行暴露的三个生产问题（本轮已修）
+
+代码写完不等于能跑。本轮按任务书要求启动真实程序、建真实项目、跑真实模型，抓到三处**只在真实链路里才会出现**的问题：
+
+### 13.1 Seedance 线分镜写不进去（必读清单两处不一致）
+
+`tools.js` 的分镜硬门禁里**另抄了一份** Seedance 必读清单（含 `spatial-reference-system-V3.md`、
+`camera-transitions-6types.md`），而 `agent-subtasks.SD_STORYBOARD_REFS` 注入的是
+`model-adapters.md` + `prompt-feeding-checklist.md`。结果：编排器注入 A、门禁要求 B ⇒
+Seedance 的 `storyboard_beat` 永远被拒（实测直接抛「分镜规则未加载」）。
+
+**修法**：门禁改为从 `agent-subtasks` 取同一份清单（动态 import 规避 tools ↔ agent-subtasks 的静态循环），
+一份来源，两处使用。H3 保持不变（本来就是同一份 8 个文件）。
+
+### 13.2 审计模型一提 Gate，有限修复就永远不执行
+
+审计提示词原来写着「发现 blocking 用 request_gate(kind=needs_repair) 上报」。真实模型照做 →
+`GatePauseSignal` 直接中断 → `parseAuditFindings` 根本没跑 → **修复循环一次都没执行**
+（实测 job `2e1bb47a`：模型给出了 3 条高质量阻断结论，但 `findings` 是空的）。
+
+**修法**：审计只输出 findings JSON，是否修复/暂停由服务端判定；
+`waiting_input` 才允许模型自己提。
+
+### 13.3 暂停后 Job 仍显示「运行中」
+
+`pauseWith()` 只返回结果、没改 Job 状态，界面把等待态当在跑：
+用户看不到 Gate 面板、也等不到它结束（截图里两个「运行中」卡片就是这么来的）。
+
+**修法**：暂停与「修复失败停在 Gate」两条路径都同步写 `jobs.status = gate.kind` + `phase='等待处理/等待修复'`。
+
+### 13.4 真实调用结果（不是 stub）
+
+job `2e1bb47a`，deepseek-ai/DeepSeek-V4.1-Flash，639 秒，读到 blockings/actions/time_slices/beatBoundaries 后给出：
+
+- 镜1：`0-2s` 推门 + locomotion ⇒ 人物穿过门洞（H29），且动作起点「门外」与 `position_abs=门内左侧` 冲突；
+- 镜2：`blocking.hand_state=扶手` 与 `actions.end_state.hand=报纸折起` 同镜冲突，报纸未出现在任何资产/props；
+- 镜3→镜4：`2-4s 回头看客厅` 未登记进 actions，且与 `facing=面向外`、`gaze_target` 空冲突，跨镜朝向跳变。
+
+三条都是**结构化字段之间**的矛盾，不是"画面不好看"这类主观意见 —— 正是「让审计读结构化事实」想要的效果。
+
+### 13.5 环境与启动（本机实测）
+
+| 项 | 结果 |
+|---|---|
+| Node / npm | v22.22.2 / 10.9.7（项目未声明 engines） |
+| 依赖 | 根 `node_modules` 269 包；studio 由根依赖提供 vite |
+| 后端 | `PORT=4610 NEXT_DIST_DIR=.next-r2dev node server.js` → `/api/health` ok |
+| 前端 | Vite 4710，HTTP 200 |
+| Python 机检 | H3 两脚本 sha 匹配；Seedance `--self-test exit 0` |
+| 首次启动失败 | 旧 `.next-studio-dev` 被沙箱 trash 垫片拦下（0x80070002）⇒ 换全新构建目录即正常（环境问题，非代码） |
+
+证据：`docs/D02/evidence/D02-65-r2/`
+（`env-check.txt` / `runtime-and-ui.txt` / `real-audit.json` / `skill-check-selftest.txt` / 4 张截图）。

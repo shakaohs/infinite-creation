@@ -1,0 +1,18 @@
+===== H3 =====
+环境可用：是
+Python：C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\python3.cmd 3.13（system）
+脚本 h3_lint.py：exists=true sha256匹配=true 本地模块=[] 第三方=[]
+脚本 h3_finalcheck.py：exists=true sha256匹配=true 本地模块=[] 第三方=[]
+自检：通过 — H3 机检脚本自检通过（h3_lint.py exit=1，h3_finalcheck.py exit=0）
+
+===== Seedance =====
+环境可用：是
+Python：C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\python3.cmd 3.13（system）
+脚本 validate_prompt.py：exists=true sha256匹配=true 本地模块=[sd_core,audit_contract] 第三方=[]
+自检：通过 — Seedance 机检脚本自检通过（--self-test exit 0）
+
+===== 运行时 =====
+平台：win32/x64
+便携 Python：D:\Agent无限创作 · 把你的故事变成亿帧画面\data\subtitle\python-runtime\python\python.exe（未安装）
+基线文件：D:\Agent无限创作 · 把你的故事变成亿帧画面\config\skill-check-manifest.json（存在）
+全部通过。
