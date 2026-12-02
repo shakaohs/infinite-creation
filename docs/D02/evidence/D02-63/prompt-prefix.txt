@@ -1,0 +1,32 @@
+==================== h3 ====================
+chapter_analysis   规则文件= 3  规则字符=  22252  systemPrompt=  23184  末尾是否动态段=是
+story_context      规则文件= 3  规则字符=  22252  systemPrompt=  23167  末尾是否动态段=是
+asset_design       规则文件= 3  规则字符=  25646  systemPrompt=  26532  末尾是否动态段=是
+scene_state        规则文件= 2  规则字符=  19213  systemPrompt=  20060  末尾是否动态段=是
+storyboard_plan    规则文件= 9  规则字符=  80815  systemPrompt=  82124  末尾是否动态段=是
+storyboard_beat    规则文件= 9  规则字符=  80815  systemPrompt=  82159  末尾是否动态段=是
+storyboard_audit   规则文件= 4  规则字符=  42813  systemPrompt=  44064  末尾是否动态段=是
+video_prompt       规则文件= 5  规则字符=  51522  systemPrompt=  52536  末尾是否动态段=是
+music_plan         规则文件= 2  规则字符=  19213  systemPrompt=  20005  末尾是否动态段=是
+
+plan ↔ beat 共享前缀 = 81920 字符 / beat 总长 82159（99.7%）
+同任务两次构造字节一致 = true
+换章节名后共享前缀 = 82152（应等于上面那个数，说明动态信息没污染规则前缀）
+
+==================== seedance25 ====================
+chapter_analysis   规则文件= 3  规则字符=  49117  systemPrompt=  50109  末尾是否动态段=是
+story_context      规则文件= 3  规则字符=  49117  systemPrompt=  50092  末尾是否动态段=是
+asset_design       规则文件= 3  规则字符=  34017  systemPrompt=  34962  末尾是否动态段=是
+scene_state        规则文件= 2  规则字符=  22839  systemPrompt=  23666  末尾是否动态段=是
+storyboard_plan    规则文件= 8  规则字符= 130411  systemPrompt= 131736  末尾是否动态段=是
+storyboard_beat    规则文件= 8  规则字符= 130411  systemPrompt= 131771  末尾是否动态段=是
+storyboard_audit   规则文件= 4  规则字符=  47958  systemPrompt=  49282  末尾是否动态段=是
+video_prompt       规则文件= 4  规则字符=  79779  systemPrompt=  80804  末尾是否动态段=是
+music_plan         规则文件= 1  规则字符=   9993  systemPrompt=  10778  末尾是否动态段=是
+
+plan ↔ beat 共享前缀 = 131524 字符 / beat 总长 131771（99.8%）
+同任务两次构造字节一致 = true
+换章节名后共享前缀 = 131764（应等于上面那个数，说明动态信息没污染规则前缀）
+
+(node:56264) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
