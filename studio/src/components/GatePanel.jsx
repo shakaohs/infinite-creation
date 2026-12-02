@@ -24,16 +24,16 @@ const KIND_META = {
 
 export default function GatePanel({ projectId, jobId, status, onDecided }) {
   const toast = useToast();
-  const [state, setState] = useState({ loading: true, gates: [], pending: 0, error: '' });
+  const [state, setState] = useState({ loading: true, gates: [], pending: 0, audit: null, error: '' });
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState('');
 
   const load = useCallback(async () => {
     try {
       const r = await api.get('/api/projects/' + projectId + '/jobs/' + jobId + '/gates');
-      setState({ loading: false, gates: r.gates || [], pending: r.pending || 0, error: '' });
+      setState({ loading: false, gates: r.gates || [], pending: r.pending || 0, audit: r.audit || null, error: '' });
     } catch (e) {
-      setState({ loading: false, gates: [], pending: 0, error: e.message });
+      setState({ loading: false, gates: [], pending: 0, audit: null, error: e.message });
     }
   }, [projectId, jobId]);
 
@@ -58,12 +58,39 @@ export default function GatePanel({ projectId, jobId, status, onDecided }) {
 
   if (state.loading) return null;
   if (state.error) return <p className="m-0 text-[11px] text-[var(--danger)]">Gate 读取失败：{state.error}</p>;
-  if (!state.gates.length) return null;
+  // 没有任何 Gate 时，若存在审计结论/修复轮次/位移阻断，也要让人看见（否则"修了几轮、卡在哪"无从判断）
+  const audit = state.audit;
+  const hasAudit = audit && ((audit.counts && (audit.counts.open || audit.counts.stopped || audit.counts.resolved))
+    || (audit.repair && audit.repair.rounds) || (audit.pendingDisplacements || []).length);
+  if (!state.gates.length && !hasAudit) return null;
 
   const pending = state.gates.filter((g) => ['waiting_input', 'awaiting_confirmation', 'needs_repair'].includes(g.status));
 
   return (
     <div className="flex flex-col gap-2">
+      {/* 审计 / 自动修复 / 位移门禁的运行结论（D02-65 R2）：即使没有待处理 Gate 也要可见 */}
+      {hasAudit ? (
+        <div className="flex flex-col gap-1 rounded-lg border border-[color-mix(in_srgb,var(--fg)_12%,transparent)] bg-[color-mix(in_srgb,var(--fg)_4%,transparent)] p-2">
+          <span className="text-[10.5px] font-medium text-[var(--fg-2)]">分镜审计</span>
+          <span className="text-[10.5px] text-[var(--fg-3)]">
+            待处理 {audit.counts?.open || 0} 条（blocking {audit.counts?.blockingOpen || 0}）
+            ｜已修好 {audit.counts?.resolved || 0}
+            {audit.counts?.stopped ? '｜已停止 ' + audit.counts.stopped : ''}
+            {audit.repair ? '｜修复轮次 ' + (audit.repair.rounds || 0) + (audit.repair.stopReason ? '（' + audit.repair.stopReason + '）' : '') : ''}
+          </span>
+          {(audit.pendingDisplacements || []).length ? (
+            <span className="text-[10.5px] text-[var(--danger)]">
+              位移限制未闭合：镜 {(audit.pendingDisplacements || []).map((x) => x.shot_no).join('、')}（不生成提示词、不出片）
+            </span>
+          ) : null}
+          {(audit.findings || []).filter((f) => f.status !== 'resolved').slice(0, 3).map((f) => (
+            <span key={f.fingerprint} className="text-[10.5px] text-[var(--fg-3)]">
+              · [{f.code}] 镜 {(f.shotNos || []).join('、')}：{f.description}
+              <span className="text-[var(--fg-4)]">（修 {f.attemptCount || 0} 次，{f.status}）</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
       {state.gates.slice(-3).map((g) => {
         const meta = KIND_META[g.status] || { label: g.status, tone: 'neutral', icon: HelpCircle };
         const Icon = meta.icon;

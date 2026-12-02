@@ -81,7 +81,7 @@ test('B1 全部子任务都有明确 stage，未知任务报错而不是默认�
     chapter_analysis: 'script', story_context: 'script',
     asset_design: 'asset', scene_state: 'asset',
     storyboard_plan: 'storyboard', storyboard_beat: 'storyboard',
-    storyboard_audit: 'audit', video_prompt: 'feed', music_plan: 'music',
+    storyboard_audit: 'audit', storyboard_repair: 'storyboard', video_prompt: 'feed', music_plan: 'music',
   };
   for (const s of subtasksMod.SUBTASKS) {
     assert.equal(pkgMod.stageOfTask(s.taskType), expect[s.taskType], s.taskType);

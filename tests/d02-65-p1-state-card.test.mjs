@@ -61,7 +61,7 @@ test('C1 状态卡：人物位置/朝向/手部来自真实 shot_blockings，且
   const { p, ch, ctx } = setup(2);
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
 
-  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2 });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2, targetSceneKey: 'S01' });
   assert.equal(card.available, true);
   assert.equal(card.shot.shot_no, 1);
   assert.equal(card.characters.length, 2);
@@ -78,7 +78,7 @@ test('C1 状态卡：人物位置/朝向/手部来自真实 shot_blockings，且
 test('C2 状态卡带上场次基线与固定物（供下一拍判断家具位置）', async () => {
   const { p, ch, ctx } = setup(2);
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
-  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2 });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2, targetSceneKey: 'S01' });
   assert.equal(card.scene.scene_key, 'S01');
   assert.ok(card.scene.axis_lock, '轴线锁必须带出');
   assert.equal(card.scene.fixtures.length, 1);
@@ -90,7 +90,7 @@ test('C3 缺失字段标 unknown，不得留空当"没这回事"', async () => {
   const sparse = '阿宁（门内左侧）；老周（沙发右侧）';
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: sparse })] });
 
-  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2 });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2, targetSceneKey: 'S01' });
   const aning = card.characters.find((c) => c.name === '阿宁');
   assert.equal(aning.position_abs, '门内左侧');
   assert.equal(aning.facing, null, '没写就是 null');
@@ -110,7 +110,7 @@ test('C5 状态卡跟随最后一镜：改第二镜站位后，卡里的位置�
   const moved = '阿宁（沙发左前侧 · 沙发扶手 · 客厅墙 · 面向左，看向老周 · 站姿，双手扶扶手 · 手头：俯身）；老周（沙发右侧 · 沙发右端 · 墙面 · 面向右 · 坐姿，手放膝上 · 手头：抬头）';
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(2, { blocking: moved })] });
 
-  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 3 });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 3, targetSceneKey: 'S01' });
   assert.equal(card.shot.shot_no, 2);
   const aning = card.characters.find((c) => c.name === '阿宁');
   assert.equal(aning.position_abs, '沙发左前侧');
@@ -142,12 +142,30 @@ test('C7 跨场景：目标场景不同 ⇒ 不继承上一场景人物空间状
   assert.ok(card.target_scene, '必须附新场景基线供重建');
 });
 
-test('C8 目标场景未知：不猜，明确标记"继承未经验证"', async () => {
+test('C8 目标场景未知：不猜、也不交出上一镜空间状态（后端硬边界）', async () => {
   const { p, ch, ctx } = setup(2);
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
   const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2 });
-  assert.equal(card.available, true);
-  assert.equal(card.scene_verified, false, '没给目标场景就不能声称验证过');
-  const compact = core.compactStateCard(card);
-  assert.match(compact.inherit_rule, /继承未经验证/);
+  assert.equal(card.available, false, '没给目标场景就不能继承');
+  assert.equal(card.scene_verified, false);
+  assert.match(card.reason, /未提供本节拍的目标场景/);
+  // 不能通过任何字段变相泄漏上一场景的位置数据
+  assert.equal(card.characters, undefined);
+  assert.equal(card.actions, undefined);
+  assert.equal(card.shot, undefined);
+  const serialized = JSON.stringify(card);
+  assert.ok(!serialized.includes('门内左侧'), '不得携带上一镜 position');
+  assert.ok(!serialized.includes('站姿'), '不得携带上一镜 posture');
+});
+
+test('C9 上一镜 scene_key 为空：不得凭"空==空"认定同场景', async () => {
+  const { p, ch, ctx } = setup(2);
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
+  // 人为抹掉上一镜场次身份（模拟旧数据/异常写入）
+  core.getDb().prepare('UPDATE story_shots SET scene_key = ? WHERE chapter_id = ?').run('', ch.id);
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2, targetSceneKey: 'S01' });
+  assert.equal(card.available, false, '上一镜场景未知 ⇒ 不允许继承');
+  assert.match(card.reason, /没有 scene_key/);
+  assert.equal(card.characters, undefined);
+  assert.equal(card.target_scene_key, 'S01');
 });

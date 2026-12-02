@@ -18,7 +18,8 @@ test('注册表：9 个任务齐全且顺序固定', () => {
     'chapter_analysis', 'story_context', 'asset_design', 'scene_state',
     'storyboard_plan', 'storyboard_beat', 'storyboard_audit', 'video_prompt', 'music_plan',
   ]);
-  assert.equal(SUBTASKS.length, 9);
+  assert.equal(SUBTASKS.length, 10, 'D02-65 R2 新增 storyboard_repair（manual，不进默认顺序）');
+  assert.equal(SUBTASKS.filter((s) => s.manual).map((s) => s.taskType).join(','), 'storyboard_repair');
 });
 
 test('工具名全部存在于 TOOL_DEFINITIONS（不存在的名字加载时就该炸）', () => {
@@ -37,7 +38,7 @@ test('禁止项不得出现在自己的允许清单里（否则白名单形同�
 test('写类工具只在职责内的任务出现（越权检查）', () => {
   const writers = ['set_storyboard', 'set_storyboard_plan', 'create_asset', 'update_asset', 'save_context', 'set_scene_state', 'set_chapter_music', 'write_video_prompts_batch'];
   const owner = {
-    set_storyboard: 'storyboard_beat',
+    set_storyboard: 'storyboard_beat,storyboard_repair',   // 修复必须能写回同一批镜
     set_storyboard_plan: 'storyboard_plan',
     create_asset: 'asset_design',
     update_asset: 'asset_design',
@@ -48,7 +49,7 @@ test('写类工具只在职责内的任务出现（越权检查）', () => {
   };
   for (const w of writers) {
     const tasks = SUBTASKS.filter((s) => s.tools.includes(w)).map((s) => s.taskType);
-    assert.deepEqual(tasks, [owner[w]], w + ' 只应属于 ' + owner[w] + '，实际：' + tasks.join(','));
+    assert.deepEqual(tasks, owner[w].split(','), w + ' 只应属于 ' + owner[w] + '，实际：' + tasks.join(','));
   }
 });
 

@@ -432,3 +432,95 @@ H3 与 Seedance 仍走各自 `requiredRefsFor` 的规则集，未混用。
 
 样本适配：编排器与 Gate 测试的 stub 现在也写 blocking（模拟真实生产），
 否则测的就不是生产路径 —— 这是补真实度，不是放宽断言。
+
+---
+
+## 十二、R2：四项工程收口
+
+基准 `69660d9`。本轮不再扩架构，只补四条"数据进去了但没用起来 / 用了但没兜住"的链路。
+
+### 12.1 任务 A：`shot_actions` 写入入口
+
+**施工前事实**：`writeShotActions()` 已存在（行级 upsert + 事务 + 审计），但 `set_storyboard` 的
+字段白名单里没有 `actions` —— 分镜模型能写画面/台词/时间轴/站位，唯独写不了结构化动作，
+于是审计第 ⑦ 项（动作与时间轴对齐）永远没有数据。
+
+**做法**：
+
+| 环节 | 实现 |
+|---|---|
+| 输入契约 | `SHOT_INPUT_KEYS` + 工具 schema 增加 `actions`（actor/action_type/is_primary/t_from/t_to/end_state/follow_through/recovery） |
+| 校验 | 新增 `normalizeActionInputs()`：`action_type` 必须在 `ENUMS.action_type`；角色必须落在本镜 `shot_assets.role='character'`；`0 ≤ t_from < t_to ≤ story_duration` |
+| 语义检查 | 动作区间没落进任何时间切线 / 只落在台词切片 / 同角色两条主动作重叠 ⇒ 记账为 warning（交审核，不硬拦） |
+| 事务 | 与镜、资产、站位同一个 `txProject`；任何一条不合法整批回滚 |
+| 写后复核 | 逐条读回比对 `actor_id / action_type / t_from / t_to / is_primary`，不是 `COUNT(*)` 相等就算对 |
+| 三态 | 未提交 `actions` ⇒ 不动既有动作；显式 `[]` ⇒ 清空本镜动作；提交内容 ⇒ 全量覆盖本镜动作行 |
+| 纯对白/静止 | 允许没有动作行；但有 `action` 时间片却没动作行时回执点名（不静默） |
+
+### 12.2 任务 B：场景身份未知不再泄漏上一场状态
+
+原实现两个漏洞：`targetSceneKey` 缺失时仍返回上一镜 `characters/actions`；上一镜 `scene_key`
+为空时因为比较条件短路，也照样返回。
+
+现在后端三档硬边界（`beat-state-card.js`）：
+
+| 情况 | 返回 |
+|---|---|
+| 目标场景缺失 | `available:false`，**不含** `shot/characters/actions`，只给原因与 `previous_scene_key` |
+| 上一镜 `scene_key` 为空 | `available:false`，不认定同场景，附新场景基线 |
+| 场景不同 | `available:false` + `scene_changed` + 新场景基线 |
+| 同场景且双方明确 | `available:true`、`scene_verified:true`，正常继承 |
+
+测试断言"序列化后不得出现上一镜的 position/posture"，防止从别的字段变相泄漏。
+
+### 12.3 任务 C：`pendingDisplacements` 变成真门禁
+
+记录升级：每条带 `shot_id` / `chapter_id` / `status`，才能精确到镜。
+
+门禁 `displacementGate()`：
+
+- 只取**本章**且 `unresolved_blocking` 的记录；镜已删除 ⇒ 自动标 `resolved(shot-deleted)`；
+- 提示词阶段：把被拦镜号写进任务输入的硬约束，**同时**持久化 `checkpoint.renderBlocked`；
+- 事后核对：任务结束后比对该镜所属**生成段**的 `video_prompt` 哈希（`video_prompt` 在 legacy `shots` 上，
+  经 `story_shots.segment_id` 反查），变了就抛 `DISPLACEMENT_GATE_VIOLATION` 并停止；
+- 渲染入口 `generate_shot_video` 也读同一份记录，未闭合直接拒；
+- 重写该镜且不再声明"位移仅限" ⇒ 自动 `resolved(blocking-rewritten-without-movement)`（有依据地解除）。
+
+只拦受影响镜：其他镜照常生成提示词，不冻结整章。
+
+### 12.4 任务 D：findings 结构化 + 有限局部修复
+
+新增 `lib/agent/audit-repair.js`：
+
+- **指纹**只由「章节 + code + 镜号集合 + severity」决定，**不含 description** ——
+  否则模型换个说法就变成"新问题"，无进展检测永远失效；
+- 登记进 `jobs.checkpoint.findings`：`status`（open/resolved/unresolved_stopped）+ `attemptCount`，重启不清零；
+- `bumpAttempts` 在真正发起修复时累加；`markStopped` 写停止原因。
+
+修复循环（`chapter-pipeline`，默认 2 轮，`project.repairMaxRounds` 可调）：
+
+1. 只取 blocking findings 的镜号 ± 1 邻镜，构造 `storyboard_repair` 快照（专项子任务，`manual: true`，不进默认顺序）；
+2. 独立 sessionId 调模型（H3/Seedance 各用自身分镜规则，`stageOfTask('storyboard_repair')='storyboard'`）；
+3. **重新审计**（新会话）→ 重新解析 → 重新登记；
+4. `blocking 数 < 上轮` 才算有进展；数量不变即判定无进展并立即停止（不跑第二轮）；
+5. 仍不通过 ⇒ `needs_repair` Gate，detail 列出每条 finding 的镜号、期望修法与已修次数。
+
+### 12.5 测试（新增 19 条）
+
+| 文件 | 条数 | 覆盖 |
+|---|---|---|
+| `d02-65-r2-actions.test.mjs` | 7 | 落库+读回、枚举非法回滚、角色不属于本镜、超时长、台词切片告警、纯对白不强迫、局部更新不清空 |
+| `d02-65-r2-displacement.test.mjs` | 6 | checkpoint 记录、只拦受影响镜、违反后停止、跨重跑仍在、重写自动解除、渲染入口拦截 |
+| `d02-65-r2-audit-repair.test.mjs` | 6 | 指纹稳定+登记、修复只拿 ±1 邻镜且独立会话、修好解除、无进展出 Gate、次数不清零、解析失败不盲修 |
+| `d02-65-p1-state-card.test.mjs` | +1（C9） | 上一镜 scene_key 为空不得继承；C8 改为硬边界断言 |
+
+样本适配（非放宽断言）：`agent-subtask-registry` 期望 10 个定义 / 9 个可执行（`storyboard_repair` 为 manual），
+`agent-skill-gate` 的 stage 期望表补 `storyboard_repair: storyboard`。
+
+### 12.6 本批仍未闭合
+
+| 项 | 状态 |
+|---|---|
+| 位移限制的**权威落点** | 仍需 schema 决策；本轮只把它变成"可执行阻断" |
+| 多镜分段（合并段）的端到端投影 | 逻辑已有（`formatBlockingStatementWithChanges`），生成段合并入口在导演工作台，未做 E2E |
+| `shot_actions` 的 `path_json` 由模型填写 | 目前可选字段，未强制；动作路径仍可由求解阶段补 |
