@@ -116,3 +116,38 @@ test('C5 状态卡跟随最后一镜：改第二镜站位后，卡里的位置�
   assert.equal(aning.position_abs, '沙发左前侧');
   assert.equal(aning.facing, '面向左');
 });
+
+test('C6 同场景：给出目标场景且与上一镜一致 ⇒ 继承人物站位（后端已比较）', async () => {
+  const { p, ch, ctx } = setup(2);
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2, targetSceneKey: 'S01' });
+  assert.equal(card.available, true);
+  assert.equal(card.scene_verified, true);
+  assert.equal(card.previous_scene_key, 'S01');
+  assert.ok(card.characters.find((c) => c.name === '阿宁'));
+});
+
+test('C7 跨场景：目标场景不同 ⇒ 不继承上一场景人物空间状态', async () => {
+  const { p, ch, ctx } = setup(2);
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
+  // 新场景要有基线（否则 unknowns 会写"目标场景没有基线"，那是另一条断言）
+  sceneState.upsertSceneStates(p.id, [{ scene_key: 'S02' }], { origin: 'test' });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2, targetSceneKey: 'S02' });
+
+  assert.equal(card.available, false, '换场次不得给出可继承的人物状态');
+  assert.equal(card.scene_changed, true);
+  assert.equal(card.previous_scene_key, 'S01');
+  assert.equal(card.target_scene_key, 'S02');
+  assert.equal(card.characters, undefined, '不得携带上一场景的人物位置');
+  assert.ok(card.target_scene, '必须附新场景基线供重建');
+});
+
+test('C8 目标场景未知：不猜，明确标记"继承未经验证"', async () => {
+  const { p, ch, ctx } = setup(2);
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { blocking: BLOCKING })] });
+  const card = core.buildStateCardAt({ projectId: p.id, chapterId: ch.id, beforeShotNo: 2 });
+  assert.equal(card.available, true);
+  assert.equal(card.scene_verified, false, '没给目标场景就不能声称验证过');
+  const compact = core.compactStateCard(card);
+  assert.match(compact.inherit_rule, /继承未经验证/);
+});

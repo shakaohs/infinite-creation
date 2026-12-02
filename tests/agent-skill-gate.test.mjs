@@ -277,10 +277,18 @@ test('E1 节拍子任务提 Gate → 流水线返回暂停；用户处理后恢�
         .filter((r) => String(r.chapter_id) === String(env.chapter.id)).map((r) => Number(r.shot_no)));
       for (const n of [1, 2]) {
         if (exist.has(n)) continue;
-        core.createStructuredShot({
+        const row = core.createStructuredShot({
           projectId: args.projectId, chapterId: env.chapter.id, chapterTitle: env.chapter.title,
           sceneKey: 'S01', sceneUid: 'sc_1', patch: { visual: '镜 ' + n, duration: 3 },
         });
+        // D02-65 R1：门禁要求本轮新生成的镜有结构化站位，stub 也按真实生产写
+        if (row && row.story_shot_id) {
+          const a = core.Assets.list(args.projectId).find((x) => x.category === 'character')
+            || core.Assets.create(args.projectId, { category: 'character', name: 'gate-role' });
+          core.writeShotBlockings(row.story_shot_id, [{
+            character_id: a.id, position_abs: '画面左', facing: '面向右', posture: '站姿', hand_state: '垂手',
+          }]);
+        }
       }
       return 'written';
     }
@@ -331,10 +339,18 @@ test('E2 审计在 blocking 时阻断 video_prompt', async () => {
         .filter((r) => String(r.chapter_id) === String(env.chapter.id)).map((r) => Number(r.shot_no)));
       for (const n of [1, 2]) {
         if (exist.has(n)) continue;
-        core.createStructuredShot({
+        const row = core.createStructuredShot({
           projectId: args.projectId, chapterId: env.chapter.id, chapterTitle: env.chapter.title,
           sceneKey: 'S01', sceneUid: 'sc_1', patch: { visual: '镜 ' + n, duration: 3 },
         });
+        // D02-65 R1：门禁要求本轮新生成的镜有结构化站位，stub 也按真实生产写
+        if (row && row.story_shot_id) {
+          const a = core.Assets.list(args.projectId).find((x) => x.category === 'character')
+            || core.Assets.create(args.projectId, { category: 'character', name: 'gate-role' });
+          core.writeShotBlockings(row.story_shot_id, [{
+            character_id: a.id, position_abs: '画面左', facing: '面向右', posture: '站姿', hand_state: '垂手',
+          }]);
+        }
       }
       return 'written';
     }

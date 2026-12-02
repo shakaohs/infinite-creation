@@ -89,8 +89,8 @@ test('D2 投影：段行 sub_shots 是可读时间轴（不是 JSON 串），保
   assert.ok(seg, '必须投影出段');
   assert.ok(seg.sub_shots && seg.sub_shots.trim(), '单镜段也必须有时间轴，不能为空');
   assert.ok(!seg.sub_shots.includes('{"from"'), '不得把原始 JSON 直接拼进提示词侧：' + seg.sub_shots);
-  assert.match(seg.sub_shots, /镜1｜0\.0-2\.0s｜action｜/);
-  assert.match(seg.sub_shots, /2\.0-4\.0s｜dialogue｜「这么晚还没睡？」/);
+  assert.match(seg.sub_shots, /镜1｜0-2s｜action｜/);
+  assert.match(seg.sub_shots, /2-4s｜dialogue｜「这么晚还没睡？」/);
 });
 
 test('D3 投影：段行 blocking 是段首站位声明（不是空串），含六要素与轴线', async () => {
@@ -183,6 +183,6 @@ test('D8 段级时间轴：多镜按镜序累加偏移，镜号保留', () => {
     { shot_no: 2, story_duration: 3, time_slices: [{ from: 0, to: 3, kind: 'hold', what: 'B' }] },
   ];
   const seg = tsp.formatSegmentTimeline(rows);
-  assert.match(seg, /镜1｜0\.0-2\.0s｜action｜A/);
-  assert.match(seg, /镜2｜2\.0-5\.0s｜hold｜B/);
+  assert.match(seg, /镜1｜0-2s｜action｜A/);
+  assert.match(seg, /镜2｜2-5s｜hold｜B/);
 });

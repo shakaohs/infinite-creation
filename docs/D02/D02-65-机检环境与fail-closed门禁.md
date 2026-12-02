@@ -336,3 +336,99 @@ E10 Seedance 送错内容 execution_error / E11 两套格式解析 / E12 并发�
 - `shot_actions` 的写入路径（分镜阶段没有产出动作表数据的工具）→ 状态卡里 actions 目前为空数组，不是缺失字段；
 - findings 结构化回传 / 局部修复 / 修复计数 / 无进展熔断（第三批）；
 - `storyboard_audit` 的提示词规则未随新输入调整（仍用原规则，只是输入更全）。
+
+---
+
+## 十一、P1 第二批 R1：六处定向收尾
+
+基准 `2613233`。逐项说明"改了什么、证据在哪、哪些仍未闭合"。
+
+### 11.1 门禁不再靠"全章 0 站位"猜历史（§二）
+
+旧逻辑：全章没有 blocking 行 ⇒ 当历史数据放行。新项目全部漏写也会被放过。
+
+新逻辑以**本轮生成起点**为依据：
+
+- `roundStart` = `checkpoint.pipeline.subtasks.storyboard_beat.startedAt` → Job `startedAt` → `created_at`；
+- 取不到起点 ⇒ **直接阻断**（不允许默认按历史放行）；
+- 镜的 `created_at`/`updated_at` ≥ 起点 ⇒ 本轮新生成，必须有完整站位；
+- 早于起点且未被本轮改过 ⇒ 历史数据，放行 + 明确 warning。
+
+人物完整性同时收紧：
+
+| 检查 | 失败码 |
+|---|---|
+| 本镜角色资产有、站位行没有 | `CHARACTER_MISSING` |
+| 站位里出现了不属于本镜的角色 | `CHARACTER_UNEXPECTED` |
+| 站位行的位置/朝向/姿态全空 | `BLOCKING_EMPTY_FIELDS` |
+| 本轮生成但一条站位都没有 | `FRESH_NO_BLOCKING` |
+| 无法判定来源 | `SOURCE_UNKNOWN` |
+
+`in_frame=0`（画外）仍算"存在"，不按缺失处理。
+
+### 11.2 场景继承真正由后端判断（§三）
+
+`buildStateCardAt({ targetSceneKey })`：
+
+- 给了目标场景且与上一镜相同 ⇒ `scene_verified:true`，正常继承；
+- 给了但不同 ⇒ `available:false` + `scene_changed:true` + **不返回上一场景人物状态** + 附新场景基线；
+- 没给 ⇒ 不猜，`scene_verified:false`，紧凑卡的 `inherit_rule` 明确写"继承未经验证，换场次必须忽略"。
+
+节拍的场景身份来自锁档 `plan.beats[].scene_key`（可选字段，不影响既有校验）。
+
+### 11.3 时间轴保真（§六）
+
+- `fmtSec()`：去尾零但**不四舍五入** —— 1.25 保持 1.25、1.333 保持 1.333；
+- `formatSlices` / `formatSegmentTimeline` 全部改用 `fmtSec`（累加偏移也不产生浮点尾巴）；
+- `classifyKind` 扩充：旁白/画外音、说话人前缀（`阿宁：…`）、无引号中文对白 `说：`、静止、动作；
+  栏位名（镜头/机位/画面…）不会被误判成说话人；
+- 分类不可靠时给 `kindConfidence:'low'` + `KIND_UNCERTAIN`（**warning 级，不阻断**，
+  否则模型写一句非典型描述就全被拒）；结构/时间问题才是阻断级。
+
+### 11.4 段内多镜的站位变化（§五）
+
+`formatBlockingStatementWithChanges()`：首镜给绝对基准，后续镜逐人逐字段比对，
+输出 `镜N 变化：阿宁 位置 门内左侧→沙发左前侧（依据：本镜时间轴）`；
+无时间轴依据时标 `⚠ 无时间轴/动作依据，待审核`。
+
+**已核对的架构事实**：当前章级投影默认"一镜一段"，所以默认路径下不会触发；
+该能力服务于显式多镜分段（导演工作台/合并段）。测试同时覆盖"默认一镜一段"这一事实，
+避免以后误以为分段策略改了。
+
+### 11.5 位移限制：无准确落点，列为未闭合阻断项（§四）
+
+核对结论：`shot_actions.path_json` 是**动作路径**（求解读物的起止坐标），
+语义不是"位移约束"；硬塞会造出第二个错误权威。
+
+处理：不写任何表，把原文 + 原因 + `status:'unresolved_blocking'` 持久化到
+`jobs.checkpoint.pendingDisplacements`，回执明确"已记为未闭合阻断项"。
+
+### 11.6 审计规则按结构化字段更新（§七）
+
+`agent-subtasks.js` 的 `storyboard_audit` prompt 增补：
+
+- 明确 `blockings/actions/time_slices/beatBoundaries` 是**事实来源**，不得用 visual 覆盖；
+- 九条必审项（位置突变/朝向视线/轴线/手部道具/跨节拍/场景切换/时间轴与动作/站位完整性/位移约束）；
+- 输入缺失时不得判 PASS。
+
+H3 与 Seedance 仍走各自 `requiredRefsFor` 的规则集，未混用。
+
+### 11.7 仍未闭合
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| `shot_actions` 的 Agent 写入入口（§八） | **未做** | 已核对 `writeShotActions()` 可直接用于 Stage 3（字段白名单 + 事务 + 审计齐备），但 `set_storyboard` 目前没有 `actions` 字段；接入属于新增工具契约，需单独一批（含 action_type 枚举校验与时间轴对齐） |
+| 位移限制的权威落点 | 未闭合阻断项 | 需批准的 schema（新列/新表/复用 path_json 的明确决策） |
+| findings 回传 / 修复计数 / 无进展熔断 | 第三批 | 不在本批范围 |
+| 显式多镜分段的端到端投影测试 | 未做 | 生成段合并入口在导演工作台，本批只验证还原函数与默认分段事实 |
+
+### 11.8 测试（新增 15 条，全绿）
+
+| 文件 | 条数 | 覆盖 |
+|---|---|---|
+| `d02-65-p2-blocking-gate.test.mjs` | 7 | 部分缺失阻断、真正历史放行、新生成全章 0 站位阻断、缺角色/多角色、画外不算缺失、全部完整放行 |
+| `d02-65-p1-state-card.test.mjs` | +3 | 同场景继承、跨场景不继承、目标场景未知不猜 |
+| `d02-65-p2r1-segment-and-precision.test.mjs` | 8 | 段内变化（含依据标注）、默认一镜一段、1.25/1.333 精度、段级偏移、kind 五类分类、栏位名不误判 |
+
+样本适配：编排器与 Gate 测试的 stub 现在也写 blocking（模拟真实生产），
+否则测的就不是生产路径 —— 这是补真实度，不是放宽断言。

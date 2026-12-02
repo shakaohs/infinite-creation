@@ -75,11 +75,13 @@ test('G1 本章部分镜有站位、部分没有 ⇒ 提示词阶段直接阻断
   assert.equal(called, 0, '门禁必须在调用模型之前拦住');
 });
 
-test('G2 全章都没有站位（历史数据）⇒ 放行但带明确 warning', async () => {
+test('G2 真正的历史数据（创建早于本轮起点）⇒ 放行但带明确 warning', async () => {
   const { p, ch, job, ctx } = setup();
-  // 不带 blocking 写两镜（模拟老数据）
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { sub_shots: SUB })] });
   await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(2, { sub_shots: SUB })] });
+  // 造历史：把创建/更新时间推到很早（等价于老项目的数据）
+  core.getDb().prepare('UPDATE story_shots SET created_at = ?, updated_at = ? WHERE chapter_id = ?')
+    .run(Date.now() - 1e9, Date.now() - 1e9, ch.id);
 
   const phases = [];
   const out = await runChapterPipeline({
@@ -88,8 +90,73 @@ test('G2 全章都没有站位（历史数据）⇒ 放行但带明确 warning',
     only: ['video_prompt'], skipVerify: true,
     onProgress: (x) => { if (x.phase) phases.push(x.phase + ':' + (x.detail || '')); },
   });
-  assert.equal(out.status, 'done', '历史数据不应被判死');
-  assert.ok(phases.some((x) => x.startsWith('分镜门禁:') && /历史数据/.test(x)), '必须明确告知站位缺失');
+  assert.equal(out.status, 'done', '有明确历史来源的数据不应被判死');
+  assert.ok(phases.some((x) => x.startsWith('分镜门禁:') && /历史数据/.test(x)), '必须明确告知这是历史数据');
+});
+
+test('G4 本轮生成但全章 0 站位 ⇒ 阻断（不得再按历史数据放行）', async () => {
+  const { p, ch, job, ctx } = setup();
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { sub_shots: SUB })] });
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(2, { sub_shots: SUB })] });
+
+  let called = 0;
+  await assert.rejects(
+    () => runChapterPipeline({
+      projectId: p.id, chapter: ch.title, jobId: job.id,
+      runner: async () => { called += 1; return '不应被调用'; },
+      only: ['video_prompt'], skipVerify: true,
+    }),
+    /FRESH_NO_BLOCKING|本轮生成的镜没有结构化站位/,
+  );
+  assert.equal(called, 0);
+});
+
+test('G5 站位缺一个本镜角色 ⇒ 阻断', async () => {
+  const { p, ch, job, ctx } = setup();
+  // characters 有两人，但 blocking 只写了阿宁
+  await tools.runTool(ctx, 'set_storyboard', {
+    chapter: '第1章', shots: [shot(1, { sub_shots: SUB, blocking: '阿宁（门内左侧 · 门框边 · 玄关墙 · 面向右 · 站姿 · 手头：拎伞）' })],
+  });
+  await assert.rejects(
+    () => runChapterPipeline({
+      projectId: p.id, chapter: ch.title, jobId: job.id,
+      runner: async () => 'x', only: ['video_prompt'], skipVerify: true,
+    }),
+    /CHARACTER_MISSING|缺少站位行/,
+  );
+});
+
+test('G6 站位混入不属于本镜的角色 ⇒ 阻断', async () => {
+  const { p, ch, job, ctx } = setup();
+  // 本镜只挂阿宁；blocking 里多写一个"老周"
+  await tools.runTool(ctx, 'set_storyboard', {
+    chapter: '第1章',
+    shots: [shot(1, {
+      sub_shots: SUB, characters: ['阿宁'],
+      blocking: '阿宁（门内左侧 · 门框边 · 玄关墙 · 面向右 · 站姿 · 手头：拎伞）；老周（沙发右侧 · 沙发右端 · 墙面 · 面向左 · 坐姿 · 手头：抬眼）',
+    })],
+  });
+  await assert.rejects(
+    () => runChapterPipeline({
+      projectId: p.id, chapter: ch.title, jobId: job.id,
+      runner: async () => 'x', only: ['video_prompt'], skipVerify: true,
+    }),
+    /CHARACTER_UNEXPECTED|不属于本镜/,
+  );
+});
+
+test('G7 in_frame=0（画外）不算角色缺失', async () => {
+  const { p, ch, job, ctx } = setup();
+  const blocking = '阿宁（门内左侧 · 门框边 · 玄关墙 · 面向右 · 站姿 · 手头：拎伞）；'
+    + '老周（画外 · 声音来自厨房 · 无 · 无 · 无 · 手头：喊话，画外音）';
+  await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot(1, { sub_shots: SUB, blocking })] });
+  const out = await runChapterPipeline({
+    projectId: p.id, chapter: ch.title, jobId: job.id,
+    runner: async () => 'x', only: ['video_prompt'], skipVerify: true,
+  });
+  assert.equal(out.status, 'done', '画外角色仍算存在，不该被当成缺失');
+  const row = core.getDb().prepare("SELECT b.in_frame FROM shot_blockings b JOIN assets a ON a.id=b.character_id WHERE a.name='老周' AND a.project_id = ?").get(p.id);
+  assert.equal(Number(row.in_frame), 0);
 });
 
 test('G3 全部镜都有站位 ⇒ 正常放行', async () => {

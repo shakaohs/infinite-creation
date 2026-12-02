@@ -24,6 +24,15 @@ const SCRIPT = [
   '布丁背对镜头站着，逆光。',
 ].join('\n');
 
+// D02-65 R1：门禁要求本轮新生成的镜有结构化站位；stub 复用同一个角色资产
+const STUB_CHAR = {};
+function stubCharacterId(projectId) {
+  if (STUB_CHAR[projectId]) return STUB_CHAR[projectId];
+  const exist = core.Assets.list(projectId).find((a) => a.category === 'character');
+  const a = exist || core.Assets.create(projectId, { category: 'character', name: 'stub-role' });
+  STUB_CHAR[projectId] = a.id;
+  return a.id;
+}
 function mkProject() {
   const p = core.createUserProject({ name: 'pipe-' + Date.now() });
   core.setStructuredSpec(p.id, true);
@@ -76,11 +85,19 @@ function makeStub(projectId, ch) {
         .map((r) => Number(r.shot_no)));
       for (let n = from; n <= (Number.isFinite(to) ? to : from); n += 1) {
         if (exist.has(n)) continue;
-        core.createStructuredShot({
+        const row = core.createStructuredShot({
           projectId, chapterId: ch.id, chapterTitle: ch.title,
           sceneKey: 'S0' + (n <= 2 ? 1 : 2), sceneUid: 'u' + (n <= 2 ? 1 : 2),
           patch: { visual: '镜' + n + ' ' + (snap.beat.emotion || ''), duration: 4 },
         });
+        // D02-65 R1：分镜门禁要求本轮新生成的镜必须有结构化站位。
+        // stub 也要像真实生产一样写，否则测的就不是生产路径。
+        if (row && row.story_shot_id) {
+          core.writeShotBlockings(row.story_shot_id, [{
+            character_id: stubCharacterId(projectId),
+            position_abs: '画面左', anchor_object: '门框', facing: '面向右', posture: '站姿', hand_state: '垂手',
+          }]);
+        }
       }
       return '节拍 ' + r + ' 已写';
     }
