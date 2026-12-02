@@ -63,7 +63,7 @@ const CAMS = ['中景，正面平视', '近景，侧面 45 度', '全景，俯�
   '中景，侧后方 60 度', '近景，俯拍', '全景，平视', '中近景，侧面 90 度', '特写，仰拍'];
 const cam = (n) => CAMS[(Number(n) - 1) % CAMS.length];
 const shot = (extra = {}) => ({
-  scene_name: 'S01_病房', visual: '画面', camera: cam(extra.idx || 1), characters: ['主角'], duration: 4, sub_shots: '一镜', ...extra,
+  scene_name: 'S01_病房', visual: '画面', camera: cam(extra.idx || 1), characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜', ...extra,
 });
 const rows = (pid) => db.prepare('SELECT id, shot_no, global_no, visual_content FROM story_shots WHERE project_id = ? ORDER BY shot_no').all(pid);
 const shotNos = (pid) => rows(pid).map((r) => Number(r.shot_no));
@@ -247,8 +247,8 @@ test('D45-01-H legacy 项目（structured_spec=0）的镜号语义不变：仍�
   await runTool(ctx, 'set_storyboard', {
     chapter: '第1章',
     shots: [
-      { idx: 1, visual: 'legacy one', camera: 'medium shot, eye level', characters: ['主角'], duration: 4, sub_shots: 'one take' },
-      { visual: 'legacy auto', camera: 'close-up, 45 degree side', characters: ['主角'], duration: 4, sub_shots: 'one take' },
+      { idx: 1, visual: 'legacy one', camera: 'medium shot, eye level', characters: ['主角'], duration: 4, sub_shots: '0-4s one take' },
+      { visual: 'legacy auto', camera: 'close-up, 45 degree side', characters: ['主角'], duration: 4, sub_shots: '0-4s one take' },
     ],
   });
   const legacy = db.prepare('SELECT idx FROM shots WHERE project_id = ? ORDER BY idx').all(p.id).map((r) => Number(r.idx));

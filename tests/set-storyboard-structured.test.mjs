@@ -82,8 +82,8 @@ test('B06-01 结构化项目 set_storyboard → 只写 story_shots，legacy shot
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   const out = await runTool(ctx, 'set_storyboard', { chapter: '第1章',
     shots: [
-      { idx: 1, scene_name: 'S01_病房', visual: '病房冷光，罗克珊侧卧', camera: '中景，正面平视', characters: ['主角'], duration: 4, sub_shots: '一镜' },
-      { idx: 2, scene_name: 'S01_病房', visual: '她盯着门', camera: '近景，侧面 45°', characters: ['主角'], duration: 4, sub_shots: '一镜' },
+      { idx: 1, scene_name: 'S01_病房', visual: '病房冷光，罗克珊侧卧', camera: '中景，正面平视', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
+      { idx: 2, scene_name: 'S01_病房', visual: '她盯着门', camera: '近景，侧面 45°', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
     ],
   });
   assert.match(out, /Stage 3/);
@@ -133,7 +133,7 @@ test('B06-02 camera 落 cam_note、duration 落 story_duration（不得静默丢
   const ctx = mkCtx(createToolRuntime({ projectId: p.id }));
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   await runTool(ctx, 'set_storyboard', { chapter: '第1章',
-    shots: [{ idx: 1, scene_name: 'S01_病房', visual: '画面A', camera: '中景，正面平视', dialogue: '你来了。', narration: '旁白A', characters: ['主角'], duration: 5, sub_shots: '一镜' }],
+    shots: [{ idx: 1, scene_name: 'S01_病房', visual: '画面A', camera: '中景，正面平视', dialogue: '你来了。', narration: '旁白A', characters: ['主角'], duration: 5, sub_shots: '0-5s 一镜' }],
   });
   const [r] = storyShots(p.id);
   assert.equal(r.cam_note, '中景，正面平视', 'camera 必须落 cam_note（不在写白名单里就会被静默丢弃）');
@@ -152,8 +152,8 @@ test('B06-03 legacy 项目（structured_spec=0）行为不变：写 shots、不�
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   await runTool(ctx, 'set_storyboard', { chapter: '第1章',
     shots: [
-      { idx: 1, visual: 'cold ward, she lies on her side', camera: 'medium shot, eye level', characters: ['主角'], duration: 4, sub_shots: 'one take' },
-      { idx: 2, visual: 'she stares at the door', camera: 'close-up, 45 degree side', characters: ['主角'], duration: 4, sub_shots: 'one take' },
+      { idx: 1, visual: 'cold ward, she lies on her side', camera: 'medium shot, eye level', characters: ['主角'], duration: 4, sub_shots: '0-4s one take' },
+      { idx: 2, visual: 'she stares at the door', camera: 'close-up, 45 degree side', characters: ['主角'], duration: 4, sub_shots: '0-4s one take' },
     ],
   });
   const legacy = legacyShots(p.id);
@@ -170,8 +170,8 @@ test('B06-04 第二镜的场次没有基线 ⇒ 整批拒绝（第一镜也不�
   await assert.rejects(
     () => runTool(ctx, 'set_storyboard', { chapter: '第1章',
       shots: [
-        { idx: 1, scene_name: 'S01_病房', visual: 'A', camera: '中景，正面平视', characters: ['主角'], duration: 4, sub_shots: '一镜' },
-        { idx: 2, scene_name: 'S99_不存在的场次', visual: 'B', camera: '近景，侧面', characters: ['主角'], duration: 4, sub_shots: '一镜' },
+        { idx: 1, scene_name: 'S01_病房', visual: 'A', camera: '中景，正面平视', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
+        { idx: 2, scene_name: 'S99_不存在的场次', visual: 'B', camera: '近景，侧面', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
       ],
     }),
     /还没有空间基线/,
@@ -186,7 +186,7 @@ test('B06-05 没给 scene_name 且 scenes 有两个 ⇒ 拒绝，不得拼成一
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   await assert.rejects(
     () => runTool(ctx, 'set_storyboard', { chapter: '第1章',
-      shots: [{ idx: 1, scenes: ['S01_病房', 'S02_走廊'], visual: 'A', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '一镜' }],
+      shots: [{ idx: 1, scenes: ['S01_病房', 'S02_走廊'], visual: 'A', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' }],
     }),
     /无法确定场次/,
   );
@@ -209,12 +209,12 @@ test('B06-07 省略 idx 时按 story_shots 的最大镜号续号，不覆盖第 
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   await runTool(ctx, 'set_storyboard', { chapter: '第1章',
     shots: [
-      { idx: 1, scene_name: 'S01_病房', visual: '第一镜', camera: '中景，正面平视', characters: ['主角'], duration: 4, sub_shots: '一镜' },
-      { idx: 2, scene_name: 'S01_病房', visual: '第二镜', camera: '近景，侧面', characters: ['主角'], duration: 4, sub_shots: '一镜' },
+      { idx: 1, scene_name: 'S01_病房', visual: '第一镜', camera: '中景，正面平视', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
+      { idx: 2, scene_name: 'S01_病房', visual: '第二镜', camera: '近景，侧面', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
     ],
   });
   await runTool(ctx, 'set_storyboard', { chapter: '第1章',
-    shots: [{ scene_name: 'S01_病房', visual: '自动续号', camera: '全景，俯拍', characters: ['主角'], duration: 4, sub_shots: '一镜' }],
+    shots: [{ scene_name: 'S01_病房', visual: '自动续号', camera: '全景，俯拍', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' }],
   });
   const rows = storyShots(p.id);
   assert.deepEqual(rows.map((r) => r.shot_no), [1, 2, 3], '省略 idx 必须续到 3，而不是回到 1 覆盖');
@@ -229,14 +229,14 @@ test('B06-08 clear 清空本章 story_shots，且不碰 legacy shots', async () 
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   await runTool(ctx, 'set_storyboard', { chapter: '第1章',
     shots: [
-      { idx: 1, scene_name: 'S01_病房', visual: '旧1', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '一镜' },
-      { idx: 2, scene_name: 'S01_病房', visual: '旧2', camera: '近景', characters: ['主角'], duration: 4, sub_shots: '一镜' },
+      { idx: 1, scene_name: 'S01_病房', visual: '旧1', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
+      { idx: 2, scene_name: 'S01_病房', visual: '旧2', camera: '近景', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' },
     ],
   });
   assert.equal(storyShots(p.id).length, 2);
   const out = await runTool(ctx, 'set_storyboard', { chapter: '第1章',
     clear: true,
-    shots: [{ idx: 1, scene_name: 'S01_病房', visual: '新1', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '一镜' }],
+    shots: [{ idx: 1, scene_name: 'S01_病房', visual: '新1', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' }],
   });
   assert.match(out, /清空本章旧镜 2 条/);
   const rows = storyShots(p.id);
@@ -255,7 +255,7 @@ test('B06-09 结构化写入后 render_units / render_unit_shots 仍为零行（
   const ctx = mkCtx(createToolRuntime({ projectId: p.id }));
   await runTool(ctx, 'set_storyboard_plan', plan('第1章'));
   await runTool(ctx, 'set_storyboard', { chapter: '第1章',
-    shots: [{ idx: 1, scene_name: 'S01_病房', visual: 'A', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '一镜' }],
+    shots: [{ idx: 1, scene_name: 'S01_病房', visual: 'A', camera: '中景', characters: ['主角'], duration: 4, sub_shots: '0-4s 一镜' }],
   });
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM render_units WHERE project_id = ?').get(p.id).c, 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM render_adaptations WHERE project_id = ?').get(p.id).c, 0);

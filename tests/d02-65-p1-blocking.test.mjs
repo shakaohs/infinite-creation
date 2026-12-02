@@ -110,14 +110,16 @@ test('B4 blocking 写了但解析不出 ⇒ 抛错并回滚（不许留下有镜
   assert.equal(blockingsOf(p, ch.id).length, 0);
 });
 
-test('B5 角色名对不上资产：该角色不落库、也不猜 id，回执明确列出', async () => {
+test('B5 角色名对不上资产：整镜拒绝（不猜 id、也不允许部分角色混过去）', async () => {
   const { p, ch, ctx } = setup();
   const text = '阿宁（门内左侧 · 门框边 · 门后 · 面向右 · 站姿 · 手头：拎伞）；路人甲（画右 · 门口 · 墙边 · 面向左 · 站姿 · 手头：无）';
-  const out = await tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot({ blocking: text })] });
-  const rows = blockingsOf(p, ch.id);
-  assert.equal(rows.length, 1, '只允许落能对上资产的角色');
-  assert.match(out, /未能解析/);
-  assert.match(out, /路人甲/);
+  await assert.rejects(
+    () => tools.runTool(ctx, 'set_storyboard', { chapter: '第1章', shots: [shot({ blocking: text })] }),
+    /未能解析|不在本镜角色资产里/,
+  );
+  assert.equal(blockingsOf(p, ch.id).length, 0, '存在未解析角色时不得写入任何站位');
+  const n = core.getDb().prepare('SELECT COUNT(*) AS n FROM story_shots WHERE chapter_id = ?').get(ch.id).n;
+  assert.equal(Number(n), 0, '整批回滚，不留半成品');
 });
 
 test('B6 同一镜重写 blocking：整组替换，旧角色不会残留', async () => {

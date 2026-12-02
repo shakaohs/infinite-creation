@@ -268,8 +268,10 @@ test('D50-10 删镜必然改动 A 组：当前数据模型无法构造「归属�
     (e) => e.code === 'UNIT_SEGMENT_CANDIDATE_CONFLICT'
       && e.detail.ownership_changed === false
       && e.detail.content_changed === true
-      && e.detail.changed_fields.includes('sub_shots'),
-    '一镜一段的边界：删镜后 `sub_shots`（多镜时按行拼接）必然变化，所以内容差异一定先命中',
+      // D02-65：sub_shots 改为由 time_slices 确定性派生后，不再承担"多镜拼接标记"的角色；
+      // 删镜必定改变段内画面/台词拼接，内容差异仍必然先命中（这里断言 visual 这一确定项）。
+      && e.detail.changed_fields.includes('visual'),
+    '一镜一段的边界：删镜后段内画面拼接必然变化，所以内容差异一定先命中',
   );
 });
 

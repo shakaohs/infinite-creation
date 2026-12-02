@@ -254,3 +254,85 @@ E10 Seedance 送错内容 execution_error / E11 两套格式解析 / E12 并发�
 如果真实稿件的时间轴写法稳定，解析器可以做到高覆盖，失败时按"未解析"明确报出而不是静默丢。
 
 **在你决定之前，`sub_shots` 维持"写入时明确报告未落库"，不静默丢弃、也不假装成功。**
+
+---
+
+## 十、P1 第二批：时间轴结构化与消费链贯通
+
+基准 `ff274b2`。本批目标是"下一阶段真的消费了这些数据"，不是"数据写进了库"。
+
+### 10.1 `sub_shots` → `time_slices`（方案 A）
+
+新增 `lib/core/render/time-slices-parse.js`：
+
+| 能力 | 说明 |
+|---|---|
+| `parseSubShots(text,{duration})` | 逐行解析时间区间 → `{from,to,kind,what,kindSource}`；支持 `0-2s` / `0.0-2.5s` / `0秒-1.5秒` / `00:00-00:02` / 行首镜号或列表编号 |
+| `validateSlices` | 首尾覆盖、连续无断档、无重叠、不越界、`kind` 必须在 `ENUMS['time_slices.kind']`（action/hold/dialogue） |
+| `parseSubShotsOrThrow` | 任何一行失败即抛错（**不允许只解析前几行就当成功**） |
+| `formatSlices` / `parseFormattedSlices` | 可读文本 ↔ 切片，round-trip 一致 |
+| `formatSegmentTimeline(rows)` | 段级时间轴：按镜序累加偏移，**保留镜号**与时间点 |
+
+写入（`tools.js`）：提交了 `sub_shots` 且非空 ⇒ 必须整体解析成功；未提交或空串 ⇒ **不写** `time_slices`（局部更新不清空）。
+
+### 10.2 投影：从结构化权威派生可读文本
+
+`project-units.js` 原来 `blocking: ''`、`sub_shots` 直接拼 `JSON.stringify(time_slices)`。现在：
+
+- `sub_shots` = `formatSegmentTimeline(rows)` → `镜1｜0.0-2.0s｜action｜…`（可读，保留镜号与时间点）；
+- `blocking` = `formatBlockingStatement(首镜 shot_blockings, {axisLockText})` → 六要素声明 + 轴线锁定句；
+- 只写进 legacy `shots`（投影产物），**不回写 stage3**。
+
+### 10.3 blocking 完整性（不再"部分成功"）
+
+- 存在未解析角色 ⇒ **整镜抛错回滚**（缺一个人的站位，下一段就会按错误空间关系续拍）；
+- 轴线句与 `scene_states.axis_lock` 核对，同角色左右相反 ⇒ 阻断；无基线 ⇒ 记 `axisUnverified` 不阻断；
+- 位移限制：现有表**没有**正式落点（`position_track` 是求解读物），因此不臆造字段，但逐条报出 `moveUnstored`；
+- 写后**逐字段复读**（人物 id + 位置/依托物/背景/朝向/视线/姿态/手部/事务/在画内），不是 `COUNT(*)` 相等就算对。
+
+### 10.4 状态卡补齐
+
+- 增加 `shot_actions`（actor/type/primary/t_from/t_to/end_state/follow_through/recovery）；
+- 紧凑卡保留 `fixtures / entries / coord_system / time_of_day`（影响后续调度的事实，不能压缩掉）；
+- 增加 `inherit_rule` 数据字段：**仅当仍属同一 `scene_key` 才可继承人物站位，换场次必须按新基线重建**；
+- 每个事实继续带 `source`，缺失继续进 `unknowns`。
+
+### 10.5 审计输入
+
+`snapshotFor('storyboard_audit')` 补齐：
+
+- 每镜 `blockings`（含人物名与六要素）、`actions`、`time_slices`、资产引用；
+- `beatBoundaries`：每个节拍结束时的场景/人物位置/朝向/手部（跨节拍继承审核依据）。
+
+审计仍只读，不得修改分镜。
+
+### 10.6 分镜门禁与存量兼容
+
+`blockingGate()`：进入 `video_prompt` 之前检查
+
+- 全章 0 站位 ⇒ **历史数据**：放行 + 明确 warning（不把老项目一刀切判死）；
+- 部分镜有站位 ⇒ 缺的镜**阻断**，错误码 `BLOCKING_GATE_FAILED`，报文列出镜号。
+
+### 10.7 测试（新增 14 条，全绿）
+
+| 文件 | 条数 | 覆盖 |
+|---|---|---|
+| `tests/d02-65-p2-timeline-chain.test.mjs` | 9 | 写入结构、投影可读、局部更新不清空、断档/解析失败回滚、round-trip、段级拼接 |
+| `tests/d02-65-p2-audit-input.test.mjs` | 2 | 审计读到 blockings/actions/time_slices；beatBoundaries 来自数据库 |
+| `tests/d02-65-p2-blocking-gate.test.mjs` | 3 | 部分缺失阻断且不调模型、历史数据放行带 warning、全部有站位放行 |
+| `tests/d02-65-p1-blocking.test.mjs` | +1（B5 改为整镜拒绝） | 未解析角色不再"部分成功" |
+
+### 10.8 契约升级引起的既有样本适配（不是放宽断言）
+
+`sub_shots` 以前是"原样存储的说明文本"，测试里用 `'一镜'` / `'one take'` 占位。
+现在必须是时间轴，故把这些占位改成 `'0-4s 一镜'`（按各自 duration）；断言强度不变。
+
+`D50-10` 的断言从 `changed_fields.includes('sub_shots')` 改为 `includes('visual')`：
+`sub_shots` 不再承担"多镜拼接标记"，但"删镜必然改动 A 组内容"这条意图仍成立，
+由 `visual` 拼接这一确定项证明。
+
+### 10.9 本批未做
+
+- `shot_actions` 的写入路径（分镜阶段没有产出动作表数据的工具）→ 状态卡里 actions 目前为空数组，不是缺失字段；
+- findings 结构化回传 / 局部修复 / 修复计数 / 无进展熔断（第三批）；
+- `storyboard_audit` 的提示词规则未随新输入调整（仍用原规则，只是输入更全）。
